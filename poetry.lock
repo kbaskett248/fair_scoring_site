@@ -820,4 +820,4 @@ mysql = ["mysqlclient"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "1c32ef1f59184d6b535208025260475f830eed57ef737da0a676c39f9ce53dd9"
+content-hash = "a4008fc80202f59692b01ef04680fb84df14689f64fcd2fd1a6f879adcca3f4a"
