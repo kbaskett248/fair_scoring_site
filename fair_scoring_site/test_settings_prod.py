@@ -12,11 +12,17 @@ BASE_ENV = {
     "SECRET_KEY": "x" * 60,
     "DATABASE_URL": "postgres://u:p@h:5432/db",
     "DEFAULT_FROM_EMAIL": "Fair <fair@example.com>",
+    "EMAIL_HOST": "smtp.example.com",
 }
 
 DUMP = """
 import json
+import logging
+import django
+from django.conf import settings
 from fair_scoring_site import settings_prod as s
+settings.configure(**{k: getattr(s, k) for k in dir(s) if k.isupper()})
+django.setup()
 print(json.dumps({
     "engine": s.DATABASES["default"]["ENGINE"],
     "db_host": s.DATABASES["default"]["HOST"],
@@ -32,6 +38,13 @@ print(json.dumps({
     "debug": s.DEBUG,
     "static_backend": s.STORAGES["staticfiles"]["BACKEND"],
     "hsts": s.SECURE_HSTS_SECONDS,
+    "email_host": s.EMAIL_HOST,
+    "request_handlers": [
+        h.__class__.__name__ for h in logging.getLogger("django.request").handlers
+    ],
+    "security_handlers": [
+        h.__class__.__name__ for h in logging.getLogger("django.security").handlers
+    ],
 }))
 """
 
@@ -116,6 +129,41 @@ class ProdSettingsTests(SimpleTestCase):
             data["admins"],
             [["Ann Admin", "ann@example.com"], ["Bob", "bob@example.com"]],
         )
+
+    def test_email_host_loaded(self):
+        self.assertEqual(self.load()["email_host"], "smtp.example.com")
+
+    def test_errors_reach_admin_email_handler(self):
+        data = self.load()
+        self.assertIn("AdminEmailHandler", data["request_handlers"])
+        self.assertIn("StreamHandler", data["request_handlers"])
+        self.assertIn("AdminEmailHandler", data["security_handlers"])
+
+    def test_database_url_whitespace_stripped(self):
+        data = self.load(DATABASE_URL="  postgres://u:p@h2:5432/db  ")
+        self.assertEqual(data["db_host"], "h2")
+
+    def test_invalid_debug_raises(self):
+        result = run_prod({**BASE_ENV, "DEBUG": "ture"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("RuntimeError", result.stderr)
+        self.assertIn("DEBUG", result.stderr)
+
+    def test_invalid_admins_raises(self):
+        result = run_prod({**BASE_ENV, "ADMINS": "Smith, John <j@x.com>"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ADMINS", result.stderr)
+        self.assertIn("Smith", result.stderr)
+
+    def test_quoted_admins_name_with_comma(self):
+        data = self.load(ADMINS='"Smith, John" <j@x.com>')
+        self.assertEqual(data["admins"], [["Smith, John", "j@x.com"]])
+
+    def test_missing_email_host_raises(self):
+        env = {k: v for k, v in BASE_ENV.items() if k != "EMAIL_HOST"}
+        result = run_prod(env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("EMAIL_HOST", result.stderr)
 
     def test_missing_secret_key_raises(self):
         env = {k: v for k, v in BASE_ENV.items() if k != "SECRET_KEY"}

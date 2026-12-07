@@ -20,6 +20,7 @@ COPY templates ./templates
 RUN SECRET_KEY=build-only \
     DATABASE_URL=sqlite:////tmp/build.sqlite3 \
     DEFAULT_FROM_EMAIL=build@example.com \
+    EMAIL_HOST=build.invalid \
     DJANGO_SETTINGS_MODULE=fair_scoring_site.settings_prod \
     /app/.venv/bin/python manage.py collectstatic --noinput
 

@@ -37,9 +37,20 @@ def env_int(name: str, default: int) -> int:
 
 
 def env_list(name: str) -> list[str]:
-    return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
+    return [
+        item.strip() for item in os.environ.get(name, "").split(",") if item.strip()
+    ]
 
 
 def env_admins(name: str) -> list[tuple[str, str]]:
     raw = os.environ.get(name, "")
-    return [(display, addr) for display, addr in getaddresses([raw]) if addr]
+    parsed = [
+        (display, addr) for display, addr in getaddresses([raw]) if display or addr
+    ]
+    for display, addr in parsed:
+        if "@" not in addr:
+            entry = f"{display} <{addr}>" if display and addr else display or addr
+            raise RuntimeError(
+                f"Environment variable {name} has an invalid address: {entry!r}"
+            )
+    return parsed

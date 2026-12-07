@@ -57,6 +57,7 @@ jobs:
       SECRET_KEY: ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       DEFAULT_FROM_EMAIL: noreply@example.com
+      EMAIL_HOST: smtp.example.com
       ALLOWED_HOSTS: example.com
     steps:
       - uses: actions/checkout@v7
@@ -99,6 +100,7 @@ jobs:
             -e SECRET_KEY=ci-only-not-a-secret \
             -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres \
             -e DEFAULT_FROM_EMAIL=noreply@example.com \
+            -e EMAIL_HOST=smtp.example.com \
             -e ALLOWED_HOSTS=example.com \
             fair-scoring-site:ci
 
