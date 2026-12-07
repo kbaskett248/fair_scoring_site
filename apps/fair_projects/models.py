@@ -260,7 +260,7 @@ class Project(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         if not self.number:
             self.number = self.get_next_number()
-        return super().save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title
