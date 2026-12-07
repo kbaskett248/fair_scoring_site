@@ -6,25 +6,25 @@ authors = [{ name = "Kenny Baskett", email = "kbaskett248@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [
     "Django>=5.2,<5.3",
-    "argon2-cffi",
-    "django-bootstrap3",
-    "django-constance",
-    "django-import-export",
-    "django-picklefield",
-    "django-widget-tweaks",
-    "mistletoe",
+    "argon2-cffi>=25",
+    "django-bootstrap3>=26",
+    "django-constance>=4.5,<5",
+    "django-import-export>=4.4,<5",
+    "django-picklefield>=3.4,<4",
+    "django-widget-tweaks>=1.5",
+    "mistletoe>=1.5,<2",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest",
-    "django-debug-toolbar",
-    "model-bakery",
-    "pytest-cov",
-    "pytest-django",
-    "python-dateutil",
-    "hypothesis",
-    "coverage",
+    "pytest>=9",
+    "django-debug-toolbar>=8,<9",
+    "model-bakery>=1.20",
+    "pytest-cov>=7",
+    "pytest-django>=4.11",
+    "python-dateutil>=2.9",
+    "hypothesis>=6",
+    "coverage>=7",
 ]
 
 [tool.uv]
