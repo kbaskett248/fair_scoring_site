@@ -40,4 +40,18 @@ Prefix commands with `uv run` instead of activating `.venv` by hand.
 
 ## Production
 
-Production deployment is being reworked around Docker. The steps that were here for Poetry and MySQL are out of date, so don't follow them.
+The site runs on Render as a Docker web service, with a Render PostgreSQL database and Resend for
+email. See [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md) for the setup, the environment variables,
+and the first-deploy steps.
+
+## Docker (optional)
+
+Docker Compose runs the site on PostgreSQL 17 for local development:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8000/. The container runs migrations at start. Email is written to
+`app-messages/` in the repository. To create a superuser, run
+`docker compose exec web python manage.py createsuperuser`.
