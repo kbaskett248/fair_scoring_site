@@ -10,8 +10,8 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from model_bakery import baker
 
-from apps.fair_categories.models import Category, Division, Subcategory
-from apps.fair_projects.admin import ProjectResource
+from apps.fair_categories.models import Category, Division, Ethnicity, Subcategory
+from apps.fair_projects.admin import ProjectResource, StudentResource
 from apps.fair_projects.logic import (
     assign_judges,
     get_projects_sorted_by_score,
@@ -731,6 +731,85 @@ class TestProjectResource(TestCase):
         self.assertEqual(instance.title, "Extra Project")
         self.assertNotEqual(instance.pk, self.instance.pk)
         self.assertNotEqual(instance.number, self.instance.number)
+
+
+class TestStudentResourceImport(TestCase):
+    headers = (
+        "first name",
+        "last name",
+        "gender",
+        "ethnicity",
+        "grade level",
+        "email",
+        "teacher",
+        "project number",
+        "project title",
+    )
+
+    @classmethod
+    def setUpTestData(cls):
+        create_teachers_group()
+        cls.teacher = create_teacher(
+            "teddy", "teddy@test.com", "Teddy", "Testerson", "Test School"
+        )
+        cls.ethnicity = baker.make(Ethnicity, short_description="Ethnicity 1")
+
+    def import_student(self, teacher_value: str) -> Student:
+        dataset = tablib.Dataset(
+            [
+                "Ada",
+                "Lovelace",
+                "F",
+                self.ethnicity.short_description,
+                "5",
+                "ada@test.com",
+                teacher_value,
+                "",
+                "",
+            ],
+            headers=self.headers,
+        )
+        result = StudentResource().import_data(dataset, raise_errors=True)
+        self.assertFalse(result.has_errors())
+        return Student.objects.get(first_name="Ada", last_name="Lovelace")
+
+    def test_import_teacher_by_first_and_last_name(self):
+        student = self.import_student("Teddy Testerson")
+        self.assertEqual(student.teacher, self.teacher)
+
+    def test_import_teacher_by_last_name(self):
+        student = self.import_student("Testerson")
+        self.assertEqual(student.teacher, self.teacher)
+
+
+class TestProjectResourceReimport(TestCase):
+    def test_reimport_updates_instead_of_duplicating(self):
+        headers = ("number", "title", "category", "subcategory", "division")
+        category = baker.make(Category, short_description="Category 1")
+        subcategory = baker.make(
+            Subcategory, short_description="Subcategory 1", category=category
+        )
+        division = baker.make(Division, short_description="Division 1")
+        row = [
+            "1001",
+            "First Title",
+            category.short_description,
+            subcategory.short_description,
+            division.short_description,
+        ]
+        resource = ProjectResource()
+
+        resource.import_data(tablib.Dataset(row, headers=headers), raise_errors=True)
+        self.assertEqual(Project.objects.count(), 1)
+        created = Project.objects.get()
+        self.assertEqual(created.title, "First Title")
+
+        row[1] = "Second Title"
+        resource.import_data(tablib.Dataset(row, headers=headers), raise_errors=True)
+        self.assertEqual(Project.objects.count(), 1)
+        updated = Project.objects.get()
+        self.assertEqual(updated.pk, created.pk)
+        self.assertEqual(updated.title, "Second Title")
 
 
 class FeedbackFormViewTests(TestCase):
