@@ -9,6 +9,18 @@ jobs:
     env:
       # manage.py defaults to fair_scoring_site/settings.py, which is gitignored.
       DJANGO_SETTINGS_MODULE: fair_scoring_site.settings_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
     steps:
       - uses: actions/checkout@v7
 
@@ -30,3 +42,85 @@ jobs:
         run: uv run pytest --cov .
         env:
           HYPOTHESIS_PROFILE: ci
+
+      - name: Run tests on Postgres
+        run: uv run pytest
+        env:
+          PYTHONPATH: docker
+          DJANGO_SETTINGS_MODULE: settings_test_postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+  deploy-check:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: fair_scoring_site.settings_prod
+      SECRET_KEY: ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      DEFAULT_FROM_EMAIL: noreply@example.com
+      ALLOWED_HOSTS: example.com
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          python-version-file: .python-version
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Django deployment check
+        run: uv run --no-dev python manage.py check --deploy --fail-level WARNING
+
+  docker-smoke-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build production image
+        run: docker build -f Dockerfile.prod -t fair-scoring-site:ci .
+
+      - name: Start production image
+        run: |
+          docker run -d --name web --network host \
+            -e SECRET_KEY=ci-only-not-a-secret \
+            -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres \
+            -e DEFAULT_FROM_EMAIL=noreply@example.com \
+            -e ALLOWED_HOSTS=example.com \
+            fair-scoring-site:ci
+
+      - name: Wait for health check
+        run: |
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: example.com' http://localhost:8000/healthz/ || true)
+            [ "$code" = "200" ] && exit 0
+            sleep 2
+          done
+          docker logs web
+          exit 1
+
+      - name: Check login page and static files
+        run: |
+          curl -fsS -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
+            http://localhost:8000/accounts/login/ -o login.html
+          css=$(grep -o '/static/[^"]*\.css' login.html | head -n 1)
+          test -n "$css"
+          curl -fsS -o /dev/null -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
+            "http://localhost:8000$css"
+
+      - name: Show container logs
+        if: failure()
+        run: docker logs web
