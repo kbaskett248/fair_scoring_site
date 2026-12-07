@@ -7,3 +7,5 @@ accesslog = "-"
 errorlog = "-"
 forwarded_allow_ips = "*"
 control_socket_disable = True
+max_requests = int(os.environ.get("GUNICORN_MAX_REQUESTS", "1000"))
+max_requests_jitter = int(os.environ.get("GUNICORN_MAX_REQUESTS_JITTER", "100"))
