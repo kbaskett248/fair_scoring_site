@@ -6,6 +6,7 @@ on:
 jobs:
   test-suite:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       # manage.py defaults to fair_scoring_site/settings.py, which is gitignored.
       DJANGO_SETTINGS_MODULE: fair_scoring_site.settings_test
@@ -52,6 +53,7 @@ jobs:
 
   deploy-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       DJANGO_SETTINGS_MODULE: fair_scoring_site.settings_prod
       SECRET_KEY: ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret
@@ -76,6 +78,7 @@ jobs:
 
   docker-smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -107,7 +110,11 @@ jobs:
       - name: Wait for health check
         run: |
           for _ in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: example.com' http://localhost:8000/healthz/ || true)
+            if [ "$(docker inspect -f '{{.State.Running}}' web)" != "true" ]; then
+              docker logs web
+              exit 1
+            fi
+            code=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' -H 'Host: example.com' http://localhost:8000/healthz/ || true)
             [ "$code" = "200" ] && exit 0
             sleep 2
           done
@@ -116,11 +123,11 @@ jobs:
 
       - name: Check login page and static files
         run: |
-          curl -fsS -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
+          curl -fsS --max-time 5 -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
             http://localhost:8000/accounts/login/ -o login.html
           css=$(grep -o '/static/[^"]*\.css' login.html | head -n 1)
           test -n "$css"
-          curl -fsS -o /dev/null -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
+          curl -fsS --max-time 5 -o /dev/null -H 'Host: example.com' -H 'X-Forwarded-Proto: https' \
             "http://localhost:8000$css"
 
       - name: Show container logs
