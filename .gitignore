@@ -13,3 +13,4 @@ fair_scoring_site/settings.py
 /static
 /.venv
 **/__pycache__
+/staticfiles
