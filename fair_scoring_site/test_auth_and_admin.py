@@ -15,7 +15,9 @@ class LogoutTests(TestCase):
         response = self.client.get(reverse("home"), follow=True)
         content = response.content.decode()
         self.assertIn('<form method="post" action="/accounts/logout/"', content)
-        self.assertIn("csrfmiddlewaretoken", content)
+        start = content.index('id="logout-form"')
+        form = content[start : content.index("</form>", start)]
+        self.assertIn("csrfmiddlewaretoken", form)
 
     def test_logout_via_post(self) -> None:
         response = self.client.post(reverse("logout"))
