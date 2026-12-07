@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import RegexValidator
@@ -14,21 +16,18 @@ class PhoneField(models.CharField):
         ),
     )
 
-    def __init__(self, **options):
-        try:
-            vals = list(options["validators"])
+    def __init__(self, **options: Any) -> None:
+        vals = list(options.get("validators", []))
+        if PhoneField.phone_regex not in vals:
             vals.append(PhoneField.phone_regex)
-        except KeyError:
-            vals = [PhoneField.phone_regex]
-        finally:
-            options["validators"] = vals
+        options["validators"] = vals
 
         try:
             options["max_length"]
         except KeyError:
             options["max_length"] = 15
 
-        super(PhoneField, self).__init__(**options)
+        super().__init__(**options)
 
 
 class JudgeFairExperience(models.Model):

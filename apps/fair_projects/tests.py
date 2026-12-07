@@ -72,17 +72,17 @@ class TeacherTests(TestCase):
         # Teacher is correct
         self.assertIsNotNone(teacher)
         self.assertIsInstance(teacher, Teacher)
-        self.assertQuerysetEqual(Teacher.objects.all(), [teacher_repr], transform=repr)
+        self.assertQuerySetEqual(Teacher.objects.all(), [teacher_repr], transform=repr)
 
         # User is correct
         self.assertIsInstance(teacher.user, User)
-        self.assertQuerysetEqual(User.objects.all(), [user_repr], transform=repr)
+        self.assertQuerySetEqual(User.objects.all(), [user_repr], transform=repr)
         self.assertIn(self.teachers_group, teacher.user.groups.all())
         self.assertTrue(teacher.user.has_perm("fair_projects.is_teacher"))
 
         # School is correct
         self.assertIsInstance(teacher.school, School)
-        self.assertQuerysetEqual(School.objects.all(), [school_repr], transform=repr)
+        self.assertQuerySetEqual(School.objects.all(), [school_repr], transform=repr)
 
     def create_and_test_teacher(self, data_dict: OrderedDict):
         teacher = create_teacher(*list(data_dict.values()))
@@ -118,7 +118,7 @@ class TeacherTests(TestCase):
             last_name=data_dict["last_name"],
         )
         # Establish initial state
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             User.objects.all(),
             ["<User: {username}>".format(**data_dict)],
             transform=repr,
@@ -136,7 +136,7 @@ class TeacherTests(TestCase):
 
         School.objects.create(name=data_dict["school"])
         # Establish initial state
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             School.objects.all(),
             ["<School: {school}>".format(**data_dict)],
             transform=repr,
@@ -152,37 +152,37 @@ class InitGroupsTest(TestCase):
 
         fair_runners_group = Group.objects.get(name="Fair runners")
         self.assertIsNotNone(fair_runners_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             fair_runners_group.permissions.all(),
             [
-                "<Permission: auth | group | Can add group>",
-                "<Permission: auth | user | Can add user>",
-                "<Permission: auth | user | Can change user>",
-                "<Permission: auth | user | Can delete user>",
-                "<Permission: judges | judge | Can add judge>",
-                "<Permission: judges | judge | Can change judge>",
-                "<Permission: judges | judge | Can delete judge>",
+                "<Permission: Authentication and Authorization | group | Can add group>",
+                "<Permission: Authentication and Authorization | user | Can add user>",
+                "<Permission: Authentication and Authorization | user | Can change user>",
+                "<Permission: Authentication and Authorization | user | Can delete user>",
+                "<Permission: Judges | judge | Can add judge>",
+                "<Permission: Judges | judge | Can change judge>",
+                "<Permission: Judges | judge | Can delete judge>",
             ],
             transform=repr,
         )
 
         judges_group = Group.objects.get(name="Judges")
         self.assertIsNotNone(judges_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             judges_group.permissions.all(),
-            ["<Permission: judges | judge | Designates this user as a judge>"],
+            ["<Permission: Judges | judge | Designates this user as a judge>"],
             transform=repr,
         )
 
         teachers_group = Group.objects.get(name="Teachers")
         self.assertIsNotNone(teachers_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             teachers_group.permissions.all(),
             [
-                "<Permission: fair_projects | project | Can add project>",
-                "<Permission: fair_projects | project | Can change project>",
-                "<Permission: fair_projects | project | Can delete project>",
-                "<Permission: fair_projects | teacher | Designate this user as a teacher>",
+                "<Permission: Fair Projects | project | Can add project>",
+                "<Permission: Fair Projects | project | Can change project>",
+                "<Permission: Fair Projects | project | Can delete project>",
+                "<Permission: Fair Projects | teacher | Designate this user as a teacher>",
             ],
             transform=repr,
         )
@@ -457,7 +457,7 @@ class TestJudgeAssignmentAndProjectScoring(TestCase):
         qs = JudgingInstance.objects.order_by("pk")
         existing_instances = map(repr, qs.all())
         assign_judges()
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             qs.all(),
             existing_instances,
             transform=repr,

@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.color import Style
@@ -255,14 +257,10 @@ class Project(models.Model):
         else:
             return str(1001)
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if not self.number:
             self.number = self.get_next_number()
-        return super(Project, self).save(
-            force_insert, force_update, using, update_fields
-        )
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title

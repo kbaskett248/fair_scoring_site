@@ -42,7 +42,12 @@
                     <ul class="dropdown-menu">
                         <li><a href="{% url 'profile' %}">Profile</a></li>
                         <li role="separator" class="divider"></li>
-                        <li><a href="{% url 'logout' %}">Log out</a></li>
+                        <li>
+                            <form method="post" action="{% url 'logout' %}" id="logout-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link">Log out</button>
+                            </form>
+                        </li>
                     </ul>
                 </li>
                 {% else %}
