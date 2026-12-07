@@ -1,6 +1,8 @@
+FROM ghcr.io/astral-sh/uv:0.13 AS uv
+
 FROM python:3.14-slim
 
-COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /bin/uv
+COPY --from=uv /uv /bin/uv
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
