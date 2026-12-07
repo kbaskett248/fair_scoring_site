@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "bootstrap3",
     "constance",
-    "constance.backends.database",
     "import_export",
     "widget_tweaks",
 ]
