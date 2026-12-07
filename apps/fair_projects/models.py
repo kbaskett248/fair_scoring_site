@@ -229,7 +229,7 @@ def create_student_from_text(
 
 
 class Project(models.Model):
-    title = models.CharField(max_length=65)
+    title = models.CharField(max_length=255)
     abstract = models.TextField(blank=True)
     number = models.CharField(max_length=5, blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT)
