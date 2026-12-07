@@ -4,9 +4,10 @@ from io import StringIO
 import tablib
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.core import mail
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management import call_command
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from model_bakery import baker
 
@@ -909,3 +910,28 @@ class FeedbackFormViewTests(TestCase):
     def test_teacher_feedback_form_redirects_unauthenticated_user(self):
         response = self.client.get(self.student_feedback_url)
         self.assertEqual(response.status_code, 302)
+
+
+class AdminPasswordResetEmailTests(TestCase):
+    def send_reset(self, **extra: str) -> str:
+        admin_user = baker.make(User, is_staff=True, is_superuser=True)
+        target = baker.make(User, email="target@example.com")
+        client = Client()
+        client.force_login(admin_user)
+        response = client.post(
+            reverse("admin:auth_user_changelist"),
+            {"action": "send_password_reset", "_selected_action": [target.pk]},
+            **extra,
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        return mail.outbox[0].body
+
+    def test_link_uses_http_for_plain_request(self):
+        self.assertIn("http://", self.send_reset())
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
+    def test_link_uses_https_behind_proxy(self):
+        body = self.send_reset(HTTP_X_FORWARDED_PROTO="https")
+        self.assertIn("https://", body)
+        self.assertNotIn("http://", body)

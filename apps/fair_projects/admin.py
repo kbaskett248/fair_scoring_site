@@ -288,7 +288,7 @@ def send_password_reset(modeladmin, request, queryset):
         context = {
             "domain": domain,
             "site_name": site_name,
-            "protocol": "http",
+            "protocol": request.scheme,
             "user": user,
             "email": user.email,
             "uid": urlsafe_base64_encode(force_bytes(user.pk)),
