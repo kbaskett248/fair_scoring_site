@@ -222,6 +222,7 @@ fieldset[disabled] .checkbox-inline-xs {
   }
 }
 
+/* Make the navbar's logout button look like the other dropdown links. */
 .dropdown-menu #logout-form .btn-link {
     display: block;
     width: 100%;

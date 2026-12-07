@@ -49,6 +49,7 @@ class ImportExportAdminTests(TestCase):
         baker.make(Project, title="Exported Project", number="1001")
         page = self.client.get(reverse("admin:fair_projects_project_export"))
         form = page.context["form"]
+        # The export form names each field checkbox "<resource class>_<field>".
         data = {"format": "0"}
         data.update(
             {name: "on" for name in form.fields if name.startswith("projectresource")}

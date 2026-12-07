@@ -98,6 +98,7 @@ class StudentResource(resources.ModelResource):
             try:
                 result = super().clean(value.split()[1], row, *args, **kwargs)
             except Exception:
+                # Any failure falls back to looking up the whole value.
                 pass
             if result:
                 return result

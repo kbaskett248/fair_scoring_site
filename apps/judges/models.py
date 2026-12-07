@@ -17,6 +17,8 @@ class PhoneField(models.CharField):
     )
 
     def __init__(self, **options: Any) -> None:
+        # Migrations rebuild the field from its deconstructed validators,
+        # so appending a duplicate would make makemigrations always detect a change.
         vals = list(options.get("validators", []))
         if PhoneField.phone_regex not in vals:
             vals.append(PhoneField.phone_regex)

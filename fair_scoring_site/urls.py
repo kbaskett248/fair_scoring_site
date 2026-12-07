@@ -47,6 +47,8 @@ urlpatterns = [
     re_path(r"^judges/", include("apps.judges.urls")),
 ]
 
+# Checked against INSTALLED_APPS rather than DEBUG: debug_toolbar.urls fails to import
+# when the app isn't installed, and test settings enable DEBUG without it.
 if "debug_toolbar" in settings.INSTALLED_APPS:
     import debug_toolbar
 
