@@ -14,7 +14,7 @@ body, #content, #container {
    width: 100%;
    margin: 0;
    float: none;
-   background: #fff url(none);
+   background: #fff;
 }
 
 /* SECTION 2: Remove any elements not needed in print.
