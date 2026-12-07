@@ -13,6 +13,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import re_path, include
     2. Add a re_path to urlpatterns:  re_path(r'^blog/', include('blog.urls'))
 """
+
 import django.contrib.admin
 from django.conf import settings
 from django.urls import include, re_path
