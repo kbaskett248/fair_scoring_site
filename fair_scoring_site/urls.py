@@ -47,7 +47,7 @@ urlpatterns = [
     re_path(r"^judges/", include("apps.judges.urls")),
 ]
 
-if settings.DEBUG:
+if "debug_toolbar" in settings.INSTALLED_APPS:
     import debug_toolbar
 
     urlpatterns = [
