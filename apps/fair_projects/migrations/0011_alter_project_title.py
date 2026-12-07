@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('fair_projects', '0010_alter_student_options_alter_teacher_options_and_more'),
+        ("fair_projects", "0010_alter_student_options_alter_teacher_options_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='project',
-            name='title',
+            model_name="project",
+            name="title",
             field=models.CharField(max_length=255),
         ),
     ]
