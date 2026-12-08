@@ -7,7 +7,7 @@ from .settings_common import *
 
 SECRET_KEY = env_required("SECRET_KEY")
 
-DEBUG = env_bool("DEBUG", False)
+DEBUG = False
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")

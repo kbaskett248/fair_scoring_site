@@ -68,7 +68,6 @@ Every variable goes in one Environment Group, which you create in
 | `DATABASE_URL` | yes | none | The database's Internal Database URL, from [step 1](#1-create-the-postgresql-database). Whitespace is stripped. The app sets a 600-second connection lifetime and health checks. |
 | `DEFAULT_FROM_EMAIL` | yes | none | From address for outgoing mail. It must be on the Resend-verified domain. |
 | `EMAIL_HOST` | yes | none | SMTP host, `smtp.resend.com`. |
-| `DEBUG` | no | `false` | Accepts `1`, `true`, `yes`, `on`, `0`, `false`, `no`, or `off`. An empty value counts as false. Any other value stops startup. Leave it unset in production. |
 | `ALLOWED_HOSTS` | no | empty | Comma-separated hostnames, such as your custom domain. |
 | `CSRF_TRUSTED_ORIGINS` | no | empty | Comma-separated origins with the scheme, such as `https://scores.example.org`. |
 | `RENDER_EXTERNAL_HOSTNAME` | no | none | Set by Render. The app adds it to `ALLOWED_HOSTS`, and adds `https://` plus the hostname to `CSRF_TRUSTED_ORIGINS`. Don't set it yourself. |
@@ -473,8 +472,8 @@ domain, see [Custom domain](#custom-domain-optional).
 - Run `python manage.py sendtestemail you@example.com` from the Render Shell. Its error shows the
   SMTP failure.
 
-**Error emails don't arrive.** Django sends errors to `ADMINS` only when `DEBUG` is off, which it
-is in production. Set `ADMINS` in the environment group. An entry without an `@` stops startup.
+**Error emails don't arrive.** Django sends errors to `ADMINS` only when `DEBUG` is off, and the
+production settings always turn it off. Set `ADMINS` in the environment group. An entry without an `@` stops startup.
 The error emails come from `SERVER_EMAIL`, so that address must be on the verified domain too.
 
 **Out of memory, or the instance restarts under load.** Set `GUNICORN_WORKERS=1` in the
@@ -487,8 +486,7 @@ named in the message is missing from the environment group, or it's set to an em
 it, then redeploy.
 
 **Startup fails with `RuntimeError: Environment variable NAME must be a boolean` or `must be an
-integer`.** The variable has a value the app can't read. Boolean variables take one of the values listed for
-`DEBUG`. Integer variables take digits only, such as `GUNICORN_WORKERS=2`.
+integer`.** The variable has a value the app can't read. Boolean variables, such as `EMAIL_USE_TLS`, take `1`, `true`, `yes`, `on`, `0`, `false`, `no`, or `off`. Integer variables take digits only, such as `GUNICORN_WORKERS=2`.
 
 ## Local production-like runs
 

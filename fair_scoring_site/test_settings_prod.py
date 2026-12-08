@@ -145,11 +145,8 @@ class ProdSettingsTests(SimpleTestCase):
         data = self.load(DATABASE_URL="  postgres://u:p@h2:5432/db  ")
         self.assertEqual(data["db_host"], "h2")
 
-    def test_invalid_debug_raises(self):
-        result = run_prod({**BASE_ENV, "DEBUG": "ture"})
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("RuntimeError", result.stderr)
-        self.assertIn("DEBUG", result.stderr)
+    def test_debug_ignores_environment(self):
+        self.assertIs(self.load(DEBUG="true")["debug"], False)
 
     def test_invalid_admins_raises(self):
         result = run_prod({**BASE_ENV, "ADMINS": "Smith, John <j@x.com>"})
