@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 
 from apps.fair_categories.models import Category, Division, Ethnicity, Subcategory
 
@@ -56,12 +56,10 @@ class Command(BaseCommand):
             cat, created = Category.objects.get_or_create(short_description=desc)
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Category "%s"' % cat)
+                    self.style.SUCCESS(f'Successfully created Category "{cat}"')
                 )
             else:
-                self.stdout.write(
-                    self.style.NOTICE('Category "%s" already exists' % cat)
-                )
+                self.stdout.write(self.style.NOTICE(f'Category "{cat}" already exists'))
 
             for abbrev, scdesc in subcats:
                 subcat, created = Subcategory.objects.get_or_create(
@@ -70,12 +68,12 @@ class Command(BaseCommand):
                 if created:
                     self.stdout.write(
                         self.style.SUCCESS(
-                            '\tSuccessfully created Subcategory "%s"' % subcat
+                            f'\tSuccessfully created Subcategory "{subcat}"'
                         )
                     )
                 else:
                     self.stdout.write(
-                        self.style.NOTICE('\tSubcategory "%s" already exists' % subcat)
+                        self.style.NOTICE(f'\tSubcategory "{subcat}" already exists')
                     )
 
     def init_divisions(self, divisions):
@@ -84,12 +82,10 @@ class Command(BaseCommand):
             div, created = Division.objects.get_or_create(short_description=desc)
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Division "%s"' % div)
+                    self.style.SUCCESS(f'Successfully created Division "{div}"')
                 )
             else:
-                self.stdout.write(
-                    self.style.NOTICE('Division "%s" already exists' % div)
-                )
+                self.stdout.write(self.style.NOTICE(f'Division "{div}" already exists'))
 
     def init_ethnicities(self, ethnicities):
         self.stdout.write("\nInitializing Ethnicities")
@@ -97,9 +93,9 @@ class Command(BaseCommand):
             eth, created = Ethnicity.objects.get_or_create(short_description=desc)
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Ethnicity "%s"' % eth)
+                    self.style.SUCCESS(f'Successfully created Ethnicity "{eth}"')
                 )
             else:
                 self.stdout.write(
-                    self.style.NOTICE('Ethnicity "%s" already exists' % eth)
+                    self.style.NOTICE(f'Ethnicity "{eth}" already exists')
                 )

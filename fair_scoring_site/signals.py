@@ -1,4 +1,4 @@
-from typing import Iterator
+from collections.abc import Iterator
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
@@ -35,7 +35,7 @@ def add_instances(
                 break
 
 
-def remove_nonmatching_instances(**kwargs) -> Iterator["ExistingInstanceHelper"]:
+def remove_nonmatching_instances(**kwargs) -> Iterator[ExistingInstanceHelper]:
     """Remove Judging Instances that no longer match and aren't locked."""
     rubric = get_judging_rubric()
     for instance in ExistingInstanceHelper.get_instances_for(
@@ -161,7 +161,7 @@ def update_judging_instances_for_inactive_judges(
 
 class AssignmentHelper:
     @classmethod
-    def get_instances_for(cls, queryset, **kwargs) -> Iterator["AssignmentHelper"]:
+    def get_instances_for(cls, queryset, **kwargs) -> Iterator[AssignmentHelper]:
         queryset = queryset.annotate(num_existing=Count("judginginstance")).order_by(
             "num_existing"
         )
@@ -202,7 +202,7 @@ class AssignmentHelper:
 
 class ExistingInstanceHelper:
     @classmethod
-    def get_instances_for(cls, **kwargs) -> Iterator["ExistingInstanceHelper"]:
+    def get_instances_for(cls, **kwargs) -> Iterator[ExistingInstanceHelper]:
         rubric = kwargs.pop("rubric", None)
         if rubric:
             kwargs["response__rubric"] = rubric

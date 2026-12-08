@@ -23,7 +23,7 @@ class JudgeCreateView(CreateView):
 
     def get_context_data(self, **kwargs):
         """Add the formset for Judge fields to the context."""
-        context = super(JudgeCreateView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         context["judge_form"] = self.get_judge_form(self.request)
         return context
 
@@ -41,7 +41,7 @@ class JudgeCreateView(CreateView):
         judge_form = self.get_judge_form(request)
         if judge_form.is_valid():
             self.judge_form = judge_form
-            return super(JudgeCreateView, self).post(request, *args, **kwargs)
+            return super().post(request, *args, **kwargs)
         else:
             return self.form_invalid(self.get_form(self.get_form_class()))
 

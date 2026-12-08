@@ -2,7 +2,6 @@ import random
 import unittest
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Optional
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -82,7 +81,7 @@ def questions(rubric: Rubric) -> SearchStrategy:
 
 
 def rubric_with_questions(
-    min_questions: int = 0, max_questions: Optional[int] = None
+    min_questions: int = 0, max_questions: int | None = None
 ) -> SearchStrategy:
     def add_questions(rubric: Rubric) -> SearchStrategy:
         return lists(
@@ -101,7 +100,7 @@ def create_rubric_with_questions_and_choices():
         required = bool(random.getrandbits(1))
         question = baker.make(Question, rubric=rubric, required=required)
         if question.show_choices():
-            for a in range(0, 5):
+            for _a in range(0, 5):
                 baker.make(Choice, question=question)
 
     return rubric
@@ -113,7 +112,7 @@ class RubricTests(HypTestCase):
         rubric = Rubric.objects.create(name=name)
         self.assertEqual(rubric.name, name)
         self.assertQuerySetEqual(
-            Rubric.objects.all(), ["<Rubric: %s>" % name], transform=repr
+            Rubric.objects.all(), [f"<Rubric: {name}>"], transform=repr
         )
 
     def test_create_rubric_fails_for_empty_name(self):
@@ -125,7 +124,7 @@ class RubricTests(HypTestCase):
 class QuestionTests(HypTestCase):
     @classmethod
     def setUpClass(cls):
-        super(QuestionTests, cls).setUpClass()
+        super().setUpClass()
         cls.rubric = create_rubric_with_questions_and_choices()
 
     def test_is_allowed_type(self):
@@ -160,7 +159,7 @@ class QuestionTests(HypTestCase):
     def test_invalid_sort_option_raises_error(self, sort_option):
         with self.assertRaises(
             ValidationError,
-            msg="No error raised for sort_option {}".format(sort_option),
+            msg=f"No error raised for sort_option {sort_option}",
         ):
             baker.make(
                 Question,
@@ -237,7 +236,7 @@ class QuestionTests(HypTestCase):
 class QuestionFormTests(HypTestCase):
     @classmethod
     def setUpClass(cls):
-        super(QuestionFormTests, cls).setUpClass()
+        super().setUpClass()
         cls.rubric = baker.make(Rubric)  # type: Rubric
         cls.data = {
             "rubric": cls.rubric.pk,
@@ -322,7 +321,7 @@ class QuestionFormTests(HypTestCase):
 class ChoiceTests(TestBase):
     @classmethod
     def setUpClass(cls):
-        super(ChoiceTests, cls).setUpClass()
+        super().setUpClass()
         cls.question = baker.make(Question)  # type: Question
 
     def choice_test_with_positive_weight(self, key):
@@ -679,15 +678,19 @@ class QuestionResponseTests(HypTestCase):
                 self.assertEqual(
                     response.response,
                     [],
-                    "Empty response not equal to %s for question type %s"
-                    % ([], response.question.question_type),
+                    (
+                        f"Empty response not equal to {[]} for question type "
+                        f"{response.question.question_type}"
+                    ),
                 )
             else:
                 self.assertEqual(
                     response.response,
                     None,
-                    "Empty response not equal to %s for question type %s"
-                    % (None, response.question.question_type),
+                    (
+                        f"Empty response not equal to {None} for question type "
+                        f"{response.question.question_type}"
+                    ),
                 )
 
     def test_empty_responses_external(self):
@@ -699,15 +702,19 @@ class QuestionResponseTests(HypTestCase):
                 self.assertEqual(
                     response.response_external(),
                     [],
-                    "Empty external response not equal to %s for question type %s"
-                    % ([], response.question.question_type),
+                    (
+                        f"Empty external response not equal to {[]} for question type "
+                        f"{response.question.question_type}"
+                    ),
                 )
             else:
                 self.assertEqual(
                     response.response_external(),
                     None,
-                    "Empty external response not equal to %s for question type %s"
-                    % (None, response.question.question_type),
+                    (
+                        f"Empty external response not equal to {None} for question "
+                        f"type {response.question.question_type}"
+                    ),
                 )
 
     def generic_response_test(self, check_response: callable):
@@ -733,8 +740,8 @@ class QuestionResponseTests(HypTestCase):
             self.assertEqual(
                 response.response,
                 value,
-                "Response not equal to %s for question type %s"
-                % (value, response.question.question_type),
+                f"Response not equal to {value} for question type "
+                f"{response.question.question_type}",
             )
 
         self.generic_response_test(check_response)
@@ -753,8 +760,8 @@ class QuestionResponseTests(HypTestCase):
             self.assertEqual(
                 response.response_external(),
                 value,
-                "Response not equal to %s for question type %s"
-                % (value, response.question.question_type),
+                f"Response not equal to {value} for question type "
+                f"{response.question.question_type}",
             )
 
         self.generic_response_test(check_response)
@@ -774,7 +781,8 @@ class QuestionResponseTests(HypTestCase):
 
         self.generic_response_test(check_response)
 
-    # Choice was updated so that non-numeric choices could not be saved for weighted questions.
+    # Choice was updated so that non-numeric choices could not be saved for
+    # weighted questions.
     @unittest.expectedFailure
     def test_score_for_non_numeric_choices(self):
         rubric = baker.make(Rubric, name="Test Rubric")
@@ -784,9 +792,9 @@ class QuestionResponseTests(HypTestCase):
         question = baker.make(
             Question,
             rubric=rubric,
-            short_description="Question %s" % question_type,
-            long_description="This is for question %s" % question_type,
-            help_text="This is help text for question %s" % question_type,
+            short_description=f"Question {question_type}",
+            long_description=f"This is for question {question_type}",
+            help_text=f"This is help text for question {question_type}",
             weight=1,
             question_type=question_type,
             required=True,
@@ -806,9 +814,9 @@ class QuestionResponseTests(HypTestCase):
         question = baker.make(
             Question,
             rubric=rubric,
-            short_description="Question %s" % question_type,
-            long_description="This is for question %s" % question_type,
-            help_text="This is help text for question %s" % question_type,
+            short_description=f"Question {question_type}",
+            long_description=f"This is for question {question_type}",
+            help_text=f"This is help text for question {question_type}",
             weight=1,
             question_type=question_type,
             required=True,
@@ -900,11 +908,11 @@ class QuestionResponseTests(HypTestCase):
 class QuestionResponseClearingTests(HypTestCase):
     @classmethod
     def setUpClass(cls):
-        super(QuestionResponseClearingTests, cls).setUpClass()
+        super().setUpClass()
         cls.rubric = make_test_rubric()
 
     def setUp(self):
-        super(QuestionResponseClearingTests, self).setUp()
+        super().setUp()
         self.rub_response = make_rubric_response(self.rubric)
         answer_rubric_response(self.rub_response)
 
@@ -963,13 +971,13 @@ class QuestionResponseClearingTests(HypTestCase):
             self.assertOnlyGivenResponseCleared(response)
 
     def test_responses_are_not_cleared_for_special_case(self):
-        # Scale type and Single select type are the same with different widgets, so nothing
-        # is cleared in this special case.
+        # Scale type and Single select type are the same with different widgets,
+        # so nothing is cleared in this special case.
         for starting_type, new_type in (
             (Question.SCALE_TYPE, Question.SINGLE_SELECT_TYPE),
             (Question.SINGLE_SELECT_TYPE, Question.SCALE_TYPE),
         ):
-            with self.subTest("{} -> {}".format(starting_type, new_type)):
+            with self.subTest(f"{starting_type} -> {new_type}"):
                 question, response = self.get_question_and_response(starting_type)
                 self.update_question_type(question, new_type)
                 self.assertNoResponsesCleared()

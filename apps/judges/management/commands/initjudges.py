@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 
 from apps.judges.models import JudgeEducation, JudgeFairExperience
 
@@ -39,11 +39,11 @@ class Command(BaseCommand):
             )
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Experience "%s"' % exp)
+                    self.style.SUCCESS(f'Successfully created Experience "{exp}"')
                 )
             else:
                 self.stdout.write(
-                    self.style.NOTICE('Experience "%s" already exists' % exp)
+                    self.style.NOTICE(f'Experience "{exp}" already exists')
                 )
 
     def init_education(self, educations):
@@ -54,9 +54,9 @@ class Command(BaseCommand):
             )
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Education "%s"' % educat)
+                    self.style.SUCCESS(f'Successfully created Education "{educat}"')
                 )
             else:
                 self.stdout.write(
-                    self.style.NOTICE('Education "%s" already exists' % educat)
+                    self.style.NOTICE(f'Education "{educat}" already exists')
                 )

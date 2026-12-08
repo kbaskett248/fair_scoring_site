@@ -9,11 +9,11 @@ from apps.judges.models import JudgeEducation, JudgeFairExperience, create_judge
 
 class DefaultDictReader(csv.DictReader):
     def __init__(self, *args, defaults=None, **kwargs):
-        super(DefaultDictReader, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.defaults = defaults
 
     def __next__(self):
-        result = super(DefaultDictReader, self).__next__()
+        result = super().__next__()
         if self.defaults:
             for key, value in self.defaults.items():
                 if key not in result:
@@ -79,7 +79,7 @@ class JudgeData:
         )[0]
 
     def __str__(self) -> str:
-        return "{0} {1} ({2})".format(self.first_name, self.last_name, self.username)
+        return f"{self.first_name} {self.last_name} ({self.username})"
 
 
 class Command(BaseCommand):
@@ -96,9 +96,10 @@ class Command(BaseCommand):
             "--password",
             type=str,
             help=(
-                "Password to assign to each judge. This value will override any password stored "
-                "in the input file. If no password is specified here, and no password is stored "
-                "in the input file, then a random password is assigned."
+                "Password to assign to each judge. This value will override any "
+                "password stored in the input file. If no password is specified "
+                "here, and no password is stored in the input file, then a random "
+                "password is assigned."
             ),
         )
         parser.add_argument(
@@ -106,8 +107,8 @@ class Command(BaseCommand):
             "--email",
             type=str,
             help=(
-                "Email to assign to each judge. This will override any email stored in the input "
-                "file. Useful for setting up test judges."
+                "Email to assign to each judge. This will override any email stored "
+                "in the input file. Useful for setting up test judges."
             ),
         )
         parser.add_argument(
@@ -115,15 +116,15 @@ class Command(BaseCommand):
             "--phone",
             type=str,
             help=(
-                "Phone number to assign to each judge. This will override any email stored in the "
-                "input file. Useful for setting up test judges."
+                "Phone number to assign to each judge. This will override any email "
+                "stored in the input file. Useful for setting up test judges."
             ),
         )
 
     def handle(self, *args, **options):
         tsv_path = options.pop("tsv_path")
         if not os.path.isfile(tsv_path):
-            raise CommandError('File "%s" does not exist' % tsv_path)
+            raise CommandError(f'File "{tsv_path}" does not exist')
 
         defaults = {}
 
@@ -139,7 +140,9 @@ class Command(BaseCommand):
         with open(tsv_path, newline="") as tsv_file:
             self.read_file(tsv_file, defaults=defaults)
 
-    def read_file(self, csv_file, defaults={}):
+    def read_file(self, csv_file, defaults=None):
+        if defaults is None:
+            defaults = {}
         dialect = csv.Sniffer().sniff(csv_file.read(1024))
         csv_file.seek(0)
         reader = DefaultDictReader(csv_file, dialect=dialect, defaults=defaults)

@@ -66,7 +66,7 @@ def create_teacher(
         user.email = email
         user.password = password
     else:
-        write_output("Teacher user %s already exists" % username)
+        write_output(f"Teacher user {username} already exists")
 
     teachers_group = Group.objects.get(name="Teachers")
     if teachers_group.pk not in user.groups.all():
@@ -83,7 +83,7 @@ def create_teacher(
             school, _ = School.objects.get_or_create(name=school_name)
             teacher = Teacher.objects.create(user=user, school=school)
             teacher.save()
-            write_output("Teacher %s created" % username)
+            write_output(f"Teacher {username} created")
             return teacher
         else:
             return teacher
@@ -108,19 +108,19 @@ def create_teachers_group(
 
     group, created = Group.objects.get_or_create(name=name)
     if created:
-        write_output('Successfully created Group "%s"' % group, "SUCCESS")
+        write_output(f'Successfully created Group "{group}"', "SUCCESS")
     else:
-        write_output('Group "%s" already exists' % group, "NOTICE")
+        write_output(f'Group "{group}" already exists', "NOTICE")
 
     for perm in permissions:
         permission = Permission.objects.get(name=perm)
         if permission:
             group.permissions.add(permission)
             write_output(
-                '\tAdded Permission "%s" to Group "%s"' % (permission, group), "SUCCESS"
+                f'\tAdded Permission "{permission}" to Group "{group}"', "SUCCESS"
             )
         else:
-            write_output("\tNo Permission named %s" % perm, "NOTICE")
+            write_output(f"\tNo Permission named {perm}", "NOTICE")
 
 
 class Student(models.Model):
@@ -220,10 +220,10 @@ def create_student_from_text(
     if save_student:
         if email:
             student.email = email
-        write_output("Created student %s" % student)
+        write_output(f"Created student {student}")
         student.save()
     else:
-        write_output("Student already exists: %s" % student)
+        write_output(f"Student already exists: {student}")
 
     return student
 
@@ -290,7 +290,7 @@ class Project(models.Model):
     @classmethod
     def create(
         cls, title, abstract, category, subcategory, division, output_stream=None
-    ) -> "Project":
+    ) -> Project:
         """Create a project."""
 
         def write_output(message):
@@ -305,7 +305,7 @@ class Project(models.Model):
             division=division,
         )
 
-        write_output("Created project: %s" % project)
+        write_output(f"Created project: {project}")
 
         return project
 
@@ -320,14 +320,12 @@ class JudgingInstance(models.Model):
 
     def __init__(self, *args, **kwargs):
         rubric = kwargs.pop("rubric", None)
-        super(JudgingInstance, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.response and rubric:
             self.response = RubricResponse.objects.create(rubric=rubric)
 
     def __str__(self):
-        return "{0} - {1}: {2}".format(
-            self.judge, self.project, self.response.rubric.name
-        )
+        return f"{self.judge} - {self.project}: {self.response.rubric.name}"
 
     def score(self):
         return self.response.score()
@@ -344,10 +342,10 @@ class JudgingInstance(models.Model):
             self.save()
 
     class JudgingInstanceManager(models.Manager):
-        def get_queryset(self) -> QuerySet["JudgingInstance"]:
+        def get_queryset(self) -> QuerySet[JudgingInstance]:
             return super().get_queryset().select_related("judge", "project", "response")
 
-        def for_project(self, project: Project | int) -> QuerySet["JudgingInstance"]:
+        def for_project(self, project: Project | int) -> QuerySet[JudgingInstance]:
             if isinstance(project, Project):
                 kwargs = {"project": project}
             else:
@@ -356,7 +354,7 @@ class JudgingInstance(models.Model):
             return self.get_queryset().filter(**kwargs)
 
         def to_rubric_responses(
-            self, judging_instances: QuerySet["JudgingInstance"]
+            self, judging_instances: QuerySet[JudgingInstance]
         ) -> QuerySet[RubricResponse]:
             """
             Args:
@@ -373,13 +371,13 @@ class JudgingInstance(models.Model):
     objects = JudgingInstanceManager()
 
     class LockedInstanceManager(JudgingInstanceManager):
-        def get_queryset(self) -> QuerySet["JudgingInstance"]:
+        def get_queryset(self) -> QuerySet[JudgingInstance]:
             return super().get_queryset().filter(locked=True)
 
     locked_objects = LockedInstanceManager()
 
     class UnlockedInstanceManager(JudgingInstanceManager):
-        def get_queryset(self) -> QuerySet["JudgingInstance"]:
+        def get_queryset(self) -> QuerySet[JudgingInstance]:
             return super().get_queryset().filter(locked=False)
 
     unlocked_objects = UnlockedInstanceManager()

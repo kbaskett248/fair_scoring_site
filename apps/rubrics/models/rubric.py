@@ -68,7 +68,7 @@ class Question(ValidatedModel):
     def __init__(self, *args, **kwargs):
         # __init__ is run when objects are retrieved from the database
         # in addition to when they are created.
-        super(Question, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.order:
             self.order = self._get_next_order()
 
@@ -107,7 +107,7 @@ class Question(ValidatedModel):
             yield (choice.key, choice.description)
 
     def field_name(self):
-        return "question_%s" % self.pk
+        return f"question_{self.pk}"
 
     def add_choice(self, key, description, order=None):
         choice = Choice(question=self, key=key, description=description)
@@ -181,7 +181,8 @@ class Question(ValidatedModel):
 
         if not cls.is_allowed_type(question_type):
             raise ValidationError(
-                "Question_type was %(question_type)s. Should be one of %(available_types)s.",
+                "Question_type was %(question_type)s. "
+                "Should be one of %(available_types)s.",
                 code="invalid question type",
                 params={
                     "question_type": question_type,
@@ -238,7 +239,7 @@ class Choice(ValidatedModel):
     def __init__(self, *args, **kwargs):
         # __init__ is run when objects are retrieved from the database
         # in addition to when they are created.
-        super(Choice, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if not self.order:
             self.order = self._get_next_order()
 
@@ -288,7 +289,7 @@ class RubricResponse(models.Model):
     rubric = models.ForeignKey("Rubric", on_delete=models.CASCADE)
 
     def save(self, **kwargs):
-        super(RubricResponse, self).save(**kwargs)
+        super().save(**kwargs)
         if not self.questionresponse_set.exists():
             for ques in self.rubric.question_set.all():
                 QuestionResponse.objects.create(rubric_response=self, question=ques)
@@ -364,9 +365,7 @@ class QuestionResponse(models.Model):
     last_submitted = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return "{question}: {answer}".format(
-            question=self.question.short_description, answer=self.response
-        )
+        return f"{self.question.short_description}: {self.response}"
 
     @property
     def response(self):
@@ -401,7 +400,7 @@ class QuestionResponse(models.Model):
         self.update_response(None)
 
 
-class QuestionType(object):
+class QuestionType:
     question = None
 
     @classmethod
@@ -411,7 +410,7 @@ class QuestionType(object):
         )
 
     def __init__(self, question: Question):
-        super(QuestionType, self).__init__()
+        super().__init__()
         self.question = question
 
     def show_choices(self):
@@ -440,7 +439,7 @@ class GenericQuestionType(QuestionType):
     pass
 
 
-class ChoiceSelectionMixin(object):
+class ChoiceSelectionMixin:
     def show_choices(self):
         return True
 
@@ -453,7 +452,7 @@ class SingleSelectionMixin(ChoiceSelectionMixin):
         resp = response.choice_response
         if resp is None:
             return None
-        choices = {key: value for key, value in self.question.choices()}
+        choices = dict(self.question.choices())
 
         return choices[resp]
 
@@ -504,7 +503,7 @@ class MultiSelectQuestionType(ChoiceSelectionMixin, QuestionType):
         if not resp:
             return []
         resp = json.loads(resp)
-        choices = {key: value for key, value in self.question.choices()}
+        choices = dict(self.question.choices())
 
         return [choices[indv] for indv in resp]
 
@@ -546,14 +545,10 @@ class LongTextQuestionType(QuestionType):
         response.text_response = value
 
     def score(self, response: QuestionResponse) -> float:
-        raise TypeError(
-            "Questions of type {0} cannot be scored".format(self.__class__.__name__)
-        )
+        raise TypeError(f"Questions of type {self.__class__.__name__} cannot be scored")
 
     def unweighted_score(self, response: QuestionResponse) -> float:
-        raise TypeError(
-            "Questions of type {0} cannot be scored".format(self.__class__.__name__)
-        )
+        raise TypeError(f"Questions of type {self.__class__.__name__} cannot be scored")
 
 
 QUESTION_TYPE_DICT = {

@@ -33,10 +33,10 @@ class Command(BaseCommand):
             grp, created = Group.objects.get_or_create(name=group)
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS('Successfully created Group "%s"' % grp)
+                    self.style.SUCCESS(f'Successfully created Group "{grp}"')
                 )
             else:
-                self.stdout.write(self.style.NOTICE('Group "%s" already exists' % grp))
+                self.stdout.write(self.style.NOTICE(f'Group "{grp}" already exists'))
 
             for perm in perms:
                 permission = Permission.objects.get(name=perm)
@@ -44,10 +44,10 @@ class Command(BaseCommand):
                     grp.permissions.add(permission)
                     self.stdout.write(
                         self.style.SUCCESS(
-                            '\tAdded Permission "%s" to Group "%s"' % (permission, grp)
+                            f'\tAdded Permission "{permission}" to Group "{grp}"'
                         )
                     )
                 else:
                     self.stdout.write(
-                        self.style.NOTICE("\tNo Permission named %s" % perm)
+                        self.style.NOTICE(f"\tNo Permission named {perm}")
                     )

@@ -60,7 +60,7 @@ class Award(models.Model):
 
     def num_awards_str(self):
         if self.percentage_count:
-            return "{0}%".format(self.award_count)
+            return f"{self.award_count}%"
         else:
             return str(self.award_count)
 
@@ -169,13 +169,13 @@ class AwardRule(models.Model):
     value = models.CharField(max_length=300)
 
     def __init__(self, *args, **kwargs):
-        super(AwardRule, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._operator = None
         if self.operator_name:
             self.set_operator()
 
     def __str__(self):
-        return "{0} {1} {2}".format(self.trait, self.operator.display, self.value)
+        return f"{self.trait} {self.operator.display} {self.value}"
 
     @property
     def operator(self) -> Operator:
@@ -198,8 +198,8 @@ class AwardRule(models.Model):
                 break
         else:
             raise ValueError(
-                "%s is not a valid operator. Must be one of %s"
-                % (self.operator_name, self.OPERATORS)
+                f"{self.operator_name} is not a valid operator. "
+                f"Must be one of {self.OPERATORS}"
             )
 
     def allow_instance(self, instance) -> bool:
@@ -215,7 +215,7 @@ class AwardInstance(models.Model):
 
     def __str__(self):
         try:
-            return "{0} - {1}".format(self.content_object, self.award)
+            return f"{self.content_object} - {self.award}"
         except ObjectDoesNotExist:
             return self.content_object_str()
 

@@ -19,6 +19,7 @@ from apps.rubrics.models.rubric import RubricResponse
 from fair_scoring_site.logic import get_judging_rubric
 
 from .models import Project, School, Student, Teacher
+from .views import delete_judge_assignments, judge_assignment
 
 
 class ProjectResource(resources.ModelResource):
@@ -149,7 +150,7 @@ class JudgingInstanceForm(forms.ModelForm):
 
     @transaction.atomic()
     def save(self, commit=True):
-        instance = super(JudgingInstanceForm, self).save(commit=False)
+        instance = super().save(commit=False)
         response = RubricResponse.objects.create(rubric=get_judging_rubric())
         instance.response = response
         if commit:
@@ -313,8 +314,6 @@ django.contrib.auth.admin.UserAdmin.actions = [
 
 # Register your models here.
 admin.site.register(School)
-
-from .views import delete_judge_assignments, judge_assignment
 
 
 def do_judge_assignment(modeladmin, request, queryset):
