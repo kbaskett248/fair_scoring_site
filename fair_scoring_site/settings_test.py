@@ -25,6 +25,9 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Keeps WhiteNoise from warning that the staticfiles directory is missing.
+WHITENOISE_AUTOREFRESH = True
+
 # Database
 # https://docs.djangoproject.com/en/1.9/ref/settings/#databases
 DATABASES = {

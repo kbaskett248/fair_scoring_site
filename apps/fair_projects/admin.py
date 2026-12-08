@@ -1,3 +1,5 @@
+from typing import Any
+
 import django.contrib.auth.admin
 from django import forms
 from django.contrib import admin, messages
@@ -91,17 +93,16 @@ class StudentResource(resources.ModelResource):
     class TeacherForeignKeyWidget(ForeignKeyWidget):
         """Allow value formats of <last name> or <first name> <last name>."""
 
-        def clean(self, value, row=None, *args, **kwargs):
+        def clean(self, value: Any, row: Any = None, *args: Any, **kwargs: Any) -> Any:
             result = None
             try:
                 result = super().clean(value.split()[1], row, *args, **kwargs)
-            except IndexError:
+            except Exception:
+                # Any failure falls back to looking up the whole value.
                 pass
-            finally:
-                if result:
-                    return result
-                else:
-                    return super().clean(value, row, *args, **kwargs)
+            if result:
+                return result
+            return super().clean(value, row, *args, **kwargs)
 
     first_name = fields.Field(
         attribute="first_name", column_name="first name", widget=CharWidget()
@@ -177,7 +178,7 @@ class ProjectAdmin(ImportExportMixin, admin.ModelAdmin):
     view_on_site = True
     save_on_top = True
 
-    resource_class = ProjectResource
+    resource_classes = [ProjectResource]
 
 
 @admin.register(Student)
@@ -187,7 +188,7 @@ class StudentAdmin(ImportExportMixin, admin.ModelAdmin):
     list_filter = ("teacher", "grade_level", "project__category", "project__division")
     ordering = ("last_name", "first_name")
 
-    resource_class = StudentResource
+    resource_classes = [StudentResource]
 
     def full_name(self, obj):
         return obj.full_name
@@ -287,7 +288,7 @@ def send_password_reset(modeladmin, request, queryset):
         context = {
             "domain": domain,
             "site_name": site_name,
-            "protocol": "http",
+            "protocol": request.scheme,
             "user": user,
             "email": user.email,
             "uid": urlsafe_base64_encode(force_bytes(user.pk)),

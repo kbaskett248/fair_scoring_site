@@ -1,33 +1,38 @@
-[tool.poetry]
+[project]
 name = "fair_scoring_site"
 version = "1.1.0"
 description = "Score science fair projects"
-authors = ["Kenny Baskett <kbaskett248@gmail.com>"]
+authors = [{ name = "Kenny Baskett", email = "kbaskett248@gmail.com" }]
+requires-python = ">=3.14"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "argon2-cffi>=25",
+    "dj-database-url>=3.1.2",
+    "django-bootstrap3>=26",
+    "django-constance>=4.5,<5",
+    "django-import-export>=4.4,<5",
+    "django-picklefield>=3.4,<4",
+    "django-widget-tweaks>=1.5",
+    "gunicorn>=27.0.1",
+    "mistletoe>=1.5,<2",
+    "psycopg[binary]>=3.3.9",
+    "whitenoise>=6.12.0",
+]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-Django = "^4.1,<4.2"
-argon2-cffi = "^21.3"
-django-bootstrap3 = "^23.1"
-django-constance = "^2.9"
-django-import-export = "^3.0"
-django-picklefield = "^3.1"
-django-widget-tweaks = "^1.4"
-hypothesis = "^6.75"
-coverage = "^7.2"
-mysqlclient = { version = "^2.1", optional = true }
-mistletoe = "^1.0.1"
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "django-debug-toolbar>=8,<9",
+    "model-bakery>=1.20",
+    "pytest-cov>=7",
+    "pytest-django>=4.11",
+    "python-dateutil>=2.9",
+    "hypothesis>=6",
+    "coverage>=7",
+]
 
-[tool.poetry.dev-dependencies]
-pytest = "^7.3"
-django-debug-toolbar = "^4.0"
-model-bakery = "^1.11.0"
-pytest-cov = "^4.0"
-pytest-django = "^4.5"
-python-dateutil = "^2.8"
-
-[tool.poetry.extras]
-mysql = ["mysqlclient"]
+[tool.uv]
+package = false
 
 [tool.isort]
 profile = "black"

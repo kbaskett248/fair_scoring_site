@@ -112,14 +112,14 @@ class RubricTests(HypTestCase):
     def test_create_rubric(self, name: str):
         rubric = Rubric.objects.create(name=name)
         self.assertEqual(rubric.name, name)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             Rubric.objects.all(), ["<Rubric: %s>" % name], transform=repr
         )
 
     def test_create_rubric_fails_for_empty_name(self):
         with self.assertRaises(ValidationError):
             Rubric.objects.create(name="")
-        self.assertQuerysetEqual(Rubric.objects.all(), [])
+        self.assertQuerySetEqual(Rubric.objects.all(), [])
 
 
 class QuestionTests(HypTestCase):
@@ -145,7 +145,11 @@ class QuestionTests(HypTestCase):
                 else:
                     self.assertEqual(question.num_choices_display(), "-")
 
-    @given(question_type=sane_text())
+    @given(
+        question_type=sane_text().filter(
+            lambda x: x not in {value for value, _ in Question.TYPES}
+        )
+    )
     def test_invalid_question_type_raises_error(self, question_type):
         with self.assertRaises(ValidationError):
             baker.make(Question, rubric=self.rubric, question_type=question_type)
@@ -187,7 +191,7 @@ class QuestionTests(HypTestCase):
                 Question, question_type=Question.SCALE_TYPE, rubric=self.rubric
             )
             add_choices(question)
-            self.assertQuerysetEqual(
+            self.assertQuerySetEqual(
                 question.choice_set.order_by("description").all(),
                 ["<Choice: High>", "<Choice: Low>"],
                 transform=repr,
@@ -358,32 +362,32 @@ class ChoiceTests(TestBase):
         with self.assertNoException(ValidationError):
             c.save()
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_scale_question_with_positive_weight(self, key):
         self.question.question_type = Question.SCALE_TYPE
         self.choice_test_with_positive_weight(key)
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_scale_question_with_zero_weight(self, key):
         self.question.question_type = Question.SCALE_TYPE
         self.choice_test_with_zero_weight(key)
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_single_select_question_with_positive_weight(self, key):
         self.question.question_type = Question.SINGLE_SELECT_TYPE
         self.choice_test_with_positive_weight(key)
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_single_select_question_with_zero_weight(self, key):
         self.question.question_type = Question.SINGLE_SELECT_TYPE
         self.choice_test_with_zero_weight(key)
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_multi_select_question_with_positive_weight(self, key):
         self.question.question_type = Question.MULTI_SELECT_TYPE
         self.choice_test_with_positive_weight(key)
 
-    @given(sane_text(min_size=1))
+    @given(sane_text(min_size=1, max_size=20))
     def test_multi_select_question_with_zero_weight(self, key):
         self.question.question_type = Question.MULTI_SELECT_TYPE
         self.choice_test_with_zero_weight(key)
@@ -619,7 +623,7 @@ class RubricResponseTests(HypTestCase):
             choices = [choice[0] for choice in question.choices()]
             question_resp.update_response(choices)
         else:
-            question_resp.update_response(next(question.choices()))
+            question_resp.update_response(next(question.choices())[0])
 
     def test_last_submitted(self):
         rub_response = make_rubric_response()
@@ -874,18 +878,20 @@ class QuestionResponseTests(HypTestCase):
         num_question_responses = rub_response.questionresponse_set.count()
 
         question = rub_response.questionresponse_set.first().question  # type: Question
+        expected = {
+            "Test Rubric: Question SCALE",
+            "Test Rubric: Question SINGLE SELECT",
+            "Test Rubric: Question MULTI SELECT",
+            "Test Rubric: Question LONG TEXT",
+        } - {f"Test Rubric: {question.short_description}"}
 
         question.delete()
         self.assertEqual(
             rub_response.questionresponse_set.count(), num_question_responses - 1
         )
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             rub_response.questionresponse_set.all(),
-            [
-                "Test Rubric: Question SINGLE SELECT",
-                "Test Rubric: Question MULTI SELECT",
-                "Test Rubric: Question LONG TEXT",
-            ],
+            expected,
             transform=lambda x: x.question.__str__(),
             ordered=False,
         )

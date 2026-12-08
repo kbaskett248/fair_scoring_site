@@ -190,7 +190,7 @@ class AwardInstanceAdmin(ExportMixin, apps.awards.admin.AwardInstanceAdmin):
     fields = ("award", "project", "students", "category", "division")
     readonly_fields = ("award", "project", "students", "category", "division")
 
-    resource_class = AwardInstanceResource
+    resource_classes = [AwardInstanceResource]
 
     def project(self, instance):
         return instance.content_object

@@ -1,0 +1,59 @@
+# A named stage so Dependabot tracks the uv image version.
+FROM ghcr.io/astral-sh/uv:0.13 AS uv
+
+FROM python:3.14-slim AS builder
+
+COPY --from=uv /uv /bin/uv
+
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY manage.py ./
+COPY apps ./apps
+COPY assets ./assets
+COPY fair_scoring_site ./fair_scoring_site
+COPY templates ./templates
+
+# settings_prod requires these at import; collectstatic doesn't use the database.
+RUN SECRET_KEY=build-only \
+    DATABASE_URL=sqlite:////tmp/build.sqlite3 \
+    DEFAULT_FROM_EMAIL=build@example.com \
+    EMAIL_HOST=build.invalid \
+    DJANGO_SETTINGS_MODULE=fair_scoring_site.settings_prod \
+    /app/.venv/bin/python manage.py collectstatic --noinput
+
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH" \
+    DJANGO_SETTINGS_MODULE=fair_scoring_site.settings_prod \
+    PORT=8000
+
+RUN groupadd --system django \
+    && useradd --system --gid django --no-create-home django
+
+WORKDIR /app
+
+# Files stay root-owned since the runtime user only reads them.
+# A new top-level app directory must be added here and in the builder.
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/manage.py /app/manage.py
+COPY --from=builder /app/apps /app/apps
+COPY --from=builder /app/assets /app/assets
+COPY --from=builder /app/fair_scoring_site /app/fair_scoring_site
+COPY --from=builder /app/templates /app/templates
+COPY --from=builder /app/staticfiles /app/staticfiles
+COPY gunicorn.conf.py start_production.sh ./
+
+USER django
+
+EXPOSE 8000
+
+CMD ["./start_production.sh"]

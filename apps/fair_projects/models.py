@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.contrib.auth.models import Group, Permission, User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.color import Style
@@ -227,7 +229,7 @@ def create_student_from_text(
 
 
 class Project(models.Model):
-    title = models.CharField(max_length=65)
+    title = models.CharField(max_length=255)
     abstract = models.TextField(blank=True)
     number = models.CharField(max_length=5, blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT)
@@ -255,14 +257,10 @@ class Project(models.Model):
         else:
             return str(1001)
 
-    def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
-    ):
+    def save(self, *args: Any, **kwargs: Any) -> None:
         if not self.number:
             self.number = self.get_next_number()
-        return super(Project, self).save(
-            force_insert, force_update, using, update_fields
-        )
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title

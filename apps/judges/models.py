@@ -1,8 +1,13 @@
+from collections.abc import Iterable
+from typing import Any
+
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import RegexValidator
 from django.db import models, transaction
 from django.dispatch import Signal
+
+from apps.fair_projects.utils import make_random_password
 
 
 class PhoneField(models.CharField):
@@ -14,21 +19,20 @@ class PhoneField(models.CharField):
         ),
     )
 
-    def __init__(self, **options):
-        try:
-            vals = list(options["validators"])
+    def __init__(self, **options: Any) -> None:
+        # Migrations rebuild the field from its deconstructed validators,
+        # so appending a duplicate would make makemigrations always detect a change.
+        vals = list(options.get("validators", []))
+        if PhoneField.phone_regex not in vals:
             vals.append(PhoneField.phone_regex)
-        except KeyError:
-            vals = [PhoneField.phone_regex]
-        finally:
-            options["validators"] = vals
+        options["validators"] = vals
 
         try:
             options["max_length"]
         except KeyError:
             options["max_length"] = 15
 
-        super(PhoneField, self).__init__(**options)
+        super().__init__(**options)
 
 
 class JudgeFairExperience(models.Model):
@@ -119,20 +123,20 @@ class Judge(models.Model):
 
 @transaction.atomic()
 def create_judge(
-    username,
-    email,
-    first_name,
-    last_name,
-    phone,
-    education,
-    fair_exp,
-    categories,
-    divisions,
-    password=None,
-    has_device=True,
-    output_stream=None,
-):
-    def write_output(message):
+    username: str,
+    email: str,
+    first_name: str,
+    last_name: str,
+    phone: str,
+    education: "JudgeEducation | None",
+    fair_exp: "JudgeFairExperience | None",
+    categories: Iterable[Any],
+    divisions: Iterable[Any],
+    password: str | None = None,
+    has_device: bool = True,
+    output_stream: Any = None,
+) -> "Judge | None":
+    def write_output(message: str) -> None:
         if output_stream:
             output_stream.write(message)
 
@@ -142,7 +146,7 @@ def create_judge(
     )
     if save_user:
         if not password:
-            password = User.objects.make_random_password()
+            password = make_random_password()
         user.set_password(password)
     else:
         write_output("Judge user %s already exists" % username)

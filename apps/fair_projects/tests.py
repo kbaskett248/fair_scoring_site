@@ -4,14 +4,15 @@ from io import StringIO
 import tablib
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.core import mail
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management import call_command
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from model_bakery import baker
 
-from apps.fair_categories.models import Category, Division, Subcategory
-from apps.fair_projects.admin import ProjectResource
+from apps.fair_categories.models import Category, Division, Ethnicity, Subcategory
+from apps.fair_projects.admin import ProjectResource, StudentResource
 from apps.fair_projects.logic import (
     assign_judges,
     get_projects_sorted_by_score,
@@ -72,17 +73,17 @@ class TeacherTests(TestCase):
         # Teacher is correct
         self.assertIsNotNone(teacher)
         self.assertIsInstance(teacher, Teacher)
-        self.assertQuerysetEqual(Teacher.objects.all(), [teacher_repr], transform=repr)
+        self.assertQuerySetEqual(Teacher.objects.all(), [teacher_repr], transform=repr)
 
         # User is correct
         self.assertIsInstance(teacher.user, User)
-        self.assertQuerysetEqual(User.objects.all(), [user_repr], transform=repr)
+        self.assertQuerySetEqual(User.objects.all(), [user_repr], transform=repr)
         self.assertIn(self.teachers_group, teacher.user.groups.all())
         self.assertTrue(teacher.user.has_perm("fair_projects.is_teacher"))
 
         # School is correct
         self.assertIsInstance(teacher.school, School)
-        self.assertQuerysetEqual(School.objects.all(), [school_repr], transform=repr)
+        self.assertQuerySetEqual(School.objects.all(), [school_repr], transform=repr)
 
     def create_and_test_teacher(self, data_dict: OrderedDict):
         teacher = create_teacher(*list(data_dict.values()))
@@ -118,7 +119,7 @@ class TeacherTests(TestCase):
             last_name=data_dict["last_name"],
         )
         # Establish initial state
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             User.objects.all(),
             ["<User: {username}>".format(**data_dict)],
             transform=repr,
@@ -136,7 +137,7 @@ class TeacherTests(TestCase):
 
         School.objects.create(name=data_dict["school"])
         # Establish initial state
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             School.objects.all(),
             ["<School: {school}>".format(**data_dict)],
             transform=repr,
@@ -152,37 +153,37 @@ class InitGroupsTest(TestCase):
 
         fair_runners_group = Group.objects.get(name="Fair runners")
         self.assertIsNotNone(fair_runners_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             fair_runners_group.permissions.all(),
             [
-                "<Permission: auth | group | Can add group>",
-                "<Permission: auth | user | Can add user>",
-                "<Permission: auth | user | Can change user>",
-                "<Permission: auth | user | Can delete user>",
-                "<Permission: judges | judge | Can add judge>",
-                "<Permission: judges | judge | Can change judge>",
-                "<Permission: judges | judge | Can delete judge>",
+                "<Permission: Authentication and Authorization | group | Can add group>",
+                "<Permission: Authentication and Authorization | user | Can add user>",
+                "<Permission: Authentication and Authorization | user | Can change user>",
+                "<Permission: Authentication and Authorization | user | Can delete user>",
+                "<Permission: Judges | judge | Can add judge>",
+                "<Permission: Judges | judge | Can change judge>",
+                "<Permission: Judges | judge | Can delete judge>",
             ],
             transform=repr,
         )
 
         judges_group = Group.objects.get(name="Judges")
         self.assertIsNotNone(judges_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             judges_group.permissions.all(),
-            ["<Permission: judges | judge | Designates this user as a judge>"],
+            ["<Permission: Judges | judge | Designates this user as a judge>"],
             transform=repr,
         )
 
         teachers_group = Group.objects.get(name="Teachers")
         self.assertIsNotNone(teachers_group)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             teachers_group.permissions.all(),
             [
-                "<Permission: fair_projects | project | Can add project>",
-                "<Permission: fair_projects | project | Can change project>",
-                "<Permission: fair_projects | project | Can delete project>",
-                "<Permission: fair_projects | teacher | Designate this user as a teacher>",
+                "<Permission: Fair Projects | project | Can add project>",
+                "<Permission: Fair Projects | project | Can change project>",
+                "<Permission: Fair Projects | project | Can delete project>",
+                "<Permission: Fair Projects | teacher | Designate this user as a teacher>",
             ],
             transform=repr,
         )
@@ -457,7 +458,7 @@ class TestJudgeAssignmentAndProjectScoring(TestCase):
         qs = JudgingInstance.objects.order_by("pk")
         existing_instances = map(repr, qs.all())
         assign_judges()
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(
             qs.all(),
             existing_instances,
             transform=repr,
@@ -733,6 +734,85 @@ class TestProjectResource(TestCase):
         self.assertNotEqual(instance.number, self.instance.number)
 
 
+class TestStudentResourceImport(TestCase):
+    headers = (
+        "first name",
+        "last name",
+        "gender",
+        "ethnicity",
+        "grade level",
+        "email",
+        "teacher",
+        "project number",
+        "project title",
+    )
+
+    @classmethod
+    def setUpTestData(cls):
+        create_teachers_group()
+        cls.teacher = create_teacher(
+            "teddy", "teddy@test.com", "Teddy", "Testerson", "Test School"
+        )
+        cls.ethnicity = baker.make(Ethnicity, short_description="Ethnicity 1")
+
+    def import_student(self, teacher_value: str) -> Student:
+        dataset = tablib.Dataset(
+            [
+                "Ada",
+                "Lovelace",
+                "F",
+                self.ethnicity.short_description,
+                "5",
+                "ada@test.com",
+                teacher_value,
+                "",
+                "",
+            ],
+            headers=self.headers,
+        )
+        result = StudentResource().import_data(dataset, raise_errors=True)
+        self.assertFalse(result.has_errors())
+        return Student.objects.get(first_name="Ada", last_name="Lovelace")
+
+    def test_import_teacher_by_first_and_last_name(self):
+        student = self.import_student("Teddy Testerson")
+        self.assertEqual(student.teacher, self.teacher)
+
+    def test_import_teacher_by_last_name(self):
+        student = self.import_student("Testerson")
+        self.assertEqual(student.teacher, self.teacher)
+
+
+class TestProjectResourceReimport(TestCase):
+    def test_reimport_updates_instead_of_duplicating(self):
+        headers = ("number", "title", "category", "subcategory", "division")
+        category = baker.make(Category, short_description="Category 1")
+        subcategory = baker.make(
+            Subcategory, short_description="Subcategory 1", category=category
+        )
+        division = baker.make(Division, short_description="Division 1")
+        row = [
+            "1001",
+            "First Title",
+            category.short_description,
+            subcategory.short_description,
+            division.short_description,
+        ]
+        resource = ProjectResource()
+
+        resource.import_data(tablib.Dataset(row, headers=headers), raise_errors=True)
+        self.assertEqual(Project.objects.count(), 1)
+        created = Project.objects.get()
+        self.assertEqual(created.title, "First Title")
+
+        row[1] = "Second Title"
+        resource.import_data(tablib.Dataset(row, headers=headers), raise_errors=True)
+        self.assertEqual(Project.objects.count(), 1)
+        updated = Project.objects.get()
+        self.assertEqual(updated.pk, created.pk)
+        self.assertEqual(updated.title, "Second Title")
+
+
 class FeedbackFormViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -830,3 +910,28 @@ class FeedbackFormViewTests(TestCase):
     def test_teacher_feedback_form_redirects_unauthenticated_user(self):
         response = self.client.get(self.student_feedback_url)
         self.assertEqual(response.status_code, 302)
+
+
+class AdminPasswordResetEmailTests(TestCase):
+    def send_reset(self, **extra: str) -> str:
+        admin_user = baker.make(User, is_staff=True, is_superuser=True)
+        target = baker.make(User, email="target@example.com")
+        client = Client()
+        client.force_login(admin_user)
+        response = client.post(
+            reverse("admin:auth_user_changelist"),
+            {"action": "send_password_reset", "_selected_action": [target.pk]},
+            **extra,
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        return mail.outbox[0].body
+
+    def test_link_uses_http_for_plain_request(self):
+        self.assertIn("http://", self.send_reset())
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
+    def test_link_uses_https_behind_proxy(self):
+        body = self.send_reset(HTTP_X_FORWARDED_PROTO="https")
+        self.assertIn("https://", body)
+        self.assertNotIn("http://", body)

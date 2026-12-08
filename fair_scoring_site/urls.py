@@ -13,6 +13,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import re_path, include
     2. Add a re_path to urlpatterns:  re_path(r'^blog/', include('blog.urls'))
 """
+
 import django.contrib.admin
 from django.conf import settings
 from django.urls import include, re_path
@@ -46,7 +47,10 @@ urlpatterns = [
     re_path(r"^judges/", include("apps.judges.urls")),
 ]
 
-if settings.DEBUG:
+# The toolbar is routed only in DEBUG mode.
+# The INSTALLED_APPS check is also needed because debug_toolbar.urls fails to import
+# when the app isn't installed, which happens under the test settings (DEBUG = True).
+if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
     import debug_toolbar
 
     urlpatterns = [
