@@ -236,7 +236,6 @@ def assign_new_projects(rubric, judge_set):
             if project in judge_projects:
                 continue
             else:
-                # print('Assigning {0} to {1}'.format(project, judge))
                 create_judging_instance(judge, project, rubric)
                 num_judges -= 1
 

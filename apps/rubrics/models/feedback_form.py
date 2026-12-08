@@ -294,15 +294,11 @@ class ScoreTableFeedbackModule(FeedbackModule):
         short_description = question.short_description
         long_description = question.long_description
 
-        if self.use_weighted_scores:
-
-            def get_score(resp):
-                return resp.score()
-        else:
-
-            def get_score(resp):
-                return resp.unweighted_score()
-
+        get_score = (
+            QuestionResponse.score
+            if self.use_weighted_scores
+            else QuestionResponse.unweighted_score
+        )
         scores = map(get_score, question_responses)
 
         if self.remove_empty_scores:
