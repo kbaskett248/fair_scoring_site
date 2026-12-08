@@ -25,19 +25,13 @@ class DebugToolbarUrlTests(SimpleTestCase):
         return apps + ["debug_toolbar"] if with_toolbar else apps
 
     def test_routed_when_debug_and_installed(self) -> None:
-        with override_settings(
-            DEBUG=True, INSTALLED_APPS=self._installed_apps(True)
-        ):
+        with override_settings(DEBUG=True, INSTALLED_APPS=self._installed_apps(True)):
             self.assertTrue(_routes_debug_toolbar())
 
     def test_not_routed_when_debug_off(self) -> None:
-        with override_settings(
-            DEBUG=False, INSTALLED_APPS=self._installed_apps(True)
-        ):
+        with override_settings(DEBUG=False, INSTALLED_APPS=self._installed_apps(True)):
             self.assertFalse(_routes_debug_toolbar())
 
     def test_not_routed_when_not_installed(self) -> None:
-        with override_settings(
-            DEBUG=True, INSTALLED_APPS=self._installed_apps(False)
-        ):
+        with override_settings(DEBUG=True, INSTALLED_APPS=self._installed_apps(False)):
             self.assertFalse(_routes_debug_toolbar())
