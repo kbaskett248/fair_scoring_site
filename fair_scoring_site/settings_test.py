@@ -25,6 +25,7 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Keeps WhiteNoise from warning that the staticfiles directory is missing.
 WHITENOISE_AUTOREFRESH = True
 
 # Database

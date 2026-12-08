@@ -20,6 +20,8 @@ if RENDER_EXTERNAL_HOSTNAME:
     if render_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(render_origin)
 
+# dj_database_url.config() returns {} when DATABASE_URL is unset,
+# so the variable is checked here instead.
 DATABASES = {
     "default": dj_database_url.parse(
         env_required("DATABASE_URL"), conn_max_age=600, conn_health_checks=True
@@ -46,6 +48,8 @@ SERVER_EMAIL = os.environ.get("SERVER_EMAIL", "").strip() or DEFAULT_FROM_EMAIL
 
 ADMINS = env_admins("ADMINS")
 
+# Render's proxy terminates TLS and sets X-Forwarded-Proto.
+# Without this, request.scheme is http and every request redirects.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = env_int("SECURE_HSTS_SECONDS", 31536000)
@@ -56,6 +60,8 @@ CSRF_COOKIE_SECURE = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
+# Setting LOGGING drops Django's default handlers,
+# so error emails to ADMINS need mail_admins declared here.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

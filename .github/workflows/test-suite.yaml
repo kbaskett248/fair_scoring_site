@@ -44,6 +44,7 @@ jobs:
         env:
           HYPOTHESIS_PROFILE: ci
 
+      # Uses the default hypothesis profile; the ci profile is too slow on Postgres.
       - name: Run tests on Postgres
         run: uv run pytest
         env:
@@ -97,6 +98,7 @@ jobs:
       - name: Build production image
         run: docker build -f Dockerfile.prod -t fair-scoring-site:ci .
 
+      # Host networking lets the container reach the Postgres service on localhost.
       - name: Start production image
         run: |
           docker run -d --name web --network host \

@@ -1,3 +1,8 @@
+"""Test settings with the database from DATABASE_URL.
+
+Imported with docker/ on PYTHONPATH; docker/ is not a package.
+"""
+
 import dj_database_url
 
 from fair_scoring_site.settings_test import *

@@ -50,6 +50,8 @@ print(json.dumps({
 
 
 def run_prod(env: dict[str, str], code: str = DUMP) -> subprocess.CompletedProcess[str]:
+    # A subprocess leaves this process's configured settings alone.
+    # Settings variables are stripped so the developer's environment can't leak in.
     clean = {
         k: v
         for k, v in os.environ.items()
