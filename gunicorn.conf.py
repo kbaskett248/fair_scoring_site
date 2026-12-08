@@ -1,11 +1,24 @@
 import os
 
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        raise RuntimeError(
+            f"Environment variable {name} must be an integer, got {raw!r}"
+        ) from None
+
+
 bind = f"0.0.0.0:{os.environ.get('PORT', '8000')}"
-workers = int(os.environ.get("GUNICORN_WORKERS", "2"))
-timeout = int(os.environ.get("GUNICORN_TIMEOUT", "120"))
+workers = _env_int("GUNICORN_WORKERS", 2)
+timeout = _env_int("GUNICORN_TIMEOUT", 120)
 accesslog = "-"
 errorlog = "-"
 forwarded_allow_ips = "*"
 control_socket_disable = True
-max_requests = int(os.environ.get("GUNICORN_MAX_REQUESTS", "1000"))
-max_requests_jitter = int(os.environ.get("GUNICORN_MAX_REQUESTS_JITTER", "100"))
+max_requests = _env_int("GUNICORN_MAX_REQUESTS", 1000)
+max_requests_jitter = _env_int("GUNICORN_MAX_REQUESTS_JITTER", 100)
