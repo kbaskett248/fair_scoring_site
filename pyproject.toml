@@ -29,13 +29,29 @@ dev = [
     "python-dateutil>=2.9",
     "hypothesis>=6",
     "coverage>=7",
+    "ruff>=0.17.6",
 ]
 
 [tool.uv]
 package = false
 
-[tool.isort]
-profile = "black"
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "fair_scoring_site"]
+
+[tool.ruff.lint.per-file-ignores]
+"*/migrations/*" = ["E501"]
+"fair_scoring_site/settings*.py" = ["F403", "F405"]
+"docker/*settings*.py" = ["F403", "F405"]
+
+[tool.ruff.format]
+quote-style = "double"
 
 [tool.pytest.ini_options]
 python_files = "tests.py test_*.py *_tests.py"

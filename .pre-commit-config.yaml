@@ -21,14 +21,11 @@ repos:
       - id: check-merge-conflict
         name: Ensure no merge conflict markers are committed
 
-  - repo: https://github.com/psf/black
-    rev: 26.12.0
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
     hooks:
-      - id: black
-        name: Format code in python files using black
-
-  - repo: https://github.com/pycqa/isort
-    rev: 9.0.2
-    hooks:
-      - id: isort
-        name: Sort imports in python files with isort
+      - id: ruff-check
+        name: Lint python files with ruff and apply fixes
+        args: [--fix]
+      - id: ruff-format
+        name: Format python files with ruff

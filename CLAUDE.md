@@ -11,9 +11,11 @@ uv sync                                                # install dependencies, i
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run pytest
+uv run ruff check .
+uv run ruff format .
 ```
 
-Pre-commit runs black and isort on Python files (`.pre-commit-config.yaml`).
+Pre-commit runs ruff (lint with fixes, and format) on Python files (`.pre-commit-config.yaml`).
 
 Postgres tests run pytest against a PostgreSQL server, the way CI does (`docker/settings_test_postgres.py`). Start a server on `localhost:5432`, then run `PYTHONPATH=docker DJANGO_SETTINGS_MODULE=settings_test_postgres DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres uv run pytest`.
 
