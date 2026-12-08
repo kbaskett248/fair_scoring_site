@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("rubrics", "0012_alter_feedbackmodule_module_type_and_more"),
     ]

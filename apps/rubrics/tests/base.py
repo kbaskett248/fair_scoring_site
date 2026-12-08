@@ -9,4 +9,4 @@ class TestBase(HypTestCase):
         try:
             yield
         except exception_type:
-            self.fail("%s exception type raised" % exception_type)
+            self.fail(f"{exception_type} exception type raised")

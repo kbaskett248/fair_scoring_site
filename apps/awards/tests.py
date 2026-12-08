@@ -1,5 +1,4 @@
 from collections import namedtuple
-from typing import Optional
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -29,7 +28,7 @@ def make_AwardRule(**kwargs) -> AwardRule:
     return baker.make(AwardRule, **kwargs)
 
 
-def sane_text(min_size: int = 0, max_size: Optional[int] = None) -> SearchStrategy:
+def sane_text(min_size: int = 0, max_size: int | None = None) -> SearchStrategy:
     return text(
         alphabet=[chr(i) for i in range(33, 126)],
         min_size=min_size,
@@ -37,7 +36,7 @@ def sane_text(min_size: int = 0, max_size: Optional[int] = None) -> SearchStrate
     )
 
 
-def text_lists(min_size: int = 0, max_size: Optional[int] = None) -> SearchStrategy:
+def text_lists(min_size: int = 0, max_size: int | None = None) -> SearchStrategy:
     return lists(
         elements=sane_text(),
         min_size=min_size,
@@ -65,7 +64,7 @@ def instance_values() -> SearchStrategy:
 class AwardTests(TestCase):
     class TestInstance(InstanceBase):
         def __init__(self, trait_a, trait_b):
-            super(AwardTests.TestInstance, self).__init__()
+            super().__init__()
             self.trait_a = trait_a
             self.trait_b = trait_b
 
@@ -137,7 +136,7 @@ class AwardRuleTests(HypTestCase):
     )
     def test_operator_raises_error_with_invalid_operator_name(self, operator_name):
         with self.assertRaises(ValueError):
-            rule = make_AwardRule(operator_name=operator_name)
+            make_AwardRule(operator_name=operator_name)
 
     def test_operator_is_Operator_instance(self):
         for op in AwardRule.OPERATORS:
@@ -322,7 +321,7 @@ class AwardRuleFormTests(HypTestCase):
 
     @classmethod
     def setUpClass(cls):
-        super(AwardRuleFormTests, cls).setUpClass()
+        super().setUpClass()
         cls.data = {"trait": "test_trait", "operator_name": "IS", "value": "Valid Data"}
 
     def get_form(self, **updated_data):

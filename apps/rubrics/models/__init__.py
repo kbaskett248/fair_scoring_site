@@ -7,3 +7,17 @@ from .feedback_form import (
     ScoreTableFeedbackModule,
 )
 from .rubric import Choice, Question, QuestionResponse, Rubric, RubricResponse
+
+__all__ = [
+    "Choice",
+    "ChoiceResponseListFeedbackModule",
+    "FeedbackForm",
+    "FeedbackModule",
+    "FreeTextListFeedbackModule",
+    "MarkdownFeedbackModule",
+    "Question",
+    "QuestionResponse",
+    "Rubric",
+    "RubricResponse",
+    "ScoreTableFeedbackModule",
+]

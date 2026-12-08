@@ -1,5 +1,6 @@
+from collections.abc import Generator, Iterable
 from itertools import groupby
-from typing import Any, Generator, Iterable, NamedTuple, Optional
+from typing import Any, NamedTuple
 
 import mistletoe
 from django.core.exceptions import ValidationError
@@ -27,7 +28,7 @@ class MarkdownField(models.TextField):
         try:
             mistletoe.markdown(value)
         except Exception as err:
-            raise ValidationError(err)
+            raise ValidationError(err) from err
 
     def value_to_html(self, obj: models.Model) -> str:
         value = self.value_from_object(obj)
@@ -38,7 +39,7 @@ class FeedbackForm(models.Model):
     TEMPLATE = "rubrics/feedback_form.html"
 
     class FeedbackFormContext(NamedTuple):
-        form: "FeedbackForm"
+        form: FeedbackForm
         html: SafeString
 
     rubric = models.ForeignKey("Rubric", on_delete=models.CASCADE)
@@ -46,7 +47,7 @@ class FeedbackForm(models.Model):
     def __str__(self):
         return f"Feedback Form for {self.rubric.name}"
 
-    def get_typed_modules(self) -> Generator["FeedbackModule", None, None]:
+    def get_typed_modules(self) -> Generator[FeedbackModule]:
         for module in self.modules.all():
             yield module.get_typed_module()
 
@@ -72,7 +73,7 @@ class FeedbackForm(models.Model):
         )
 
     class FeedbackFormManager(models.Manager):
-        def get_queryset(self) -> QuerySet["FeedbackForm"]:
+        def get_queryset(self) -> QuerySet[FeedbackForm]:
             return (
                 super()
                 .get_queryset()
@@ -82,10 +83,11 @@ class FeedbackForm(models.Model):
 
         def for_rubric_responses(
             self, rubric_responses: QuerySet[RubricResponse]
-        ) -> QuerySet["FeedbackForm"]:
+        ) -> QuerySet[FeedbackForm]:
             """
             Args:
-                rubric_responses (QuerySet[RubricResponse]): a queryset of rubric responses
+                rubric_responses (QuerySet[RubricResponse]): a queryset of rubric
+                    responses
 
             Returns:
                 QuerySet[RubricResponse]: a queryset of FeedbackForms for the
@@ -96,8 +98,8 @@ class FeedbackForm(models.Model):
 
         def render_html_for_responses(
             self, rubric_responses: QuerySet[RubricResponse]
-        ) -> Generator["FeedbackForm.FeedbackFormContext", None, None]:
-            """Render html for each feedback form associated with the rubric responses."""
+        ) -> Generator[FeedbackForm.FeedbackFormContext]:
+            """Render html for each feedback form for the rubric responses."""
             for feedback_form in self.for_rubric_responses(rubric_responses):
                 yield FeedbackForm.FeedbackFormContext(
                     feedback_form, feedback_form.render_html(rubric_responses)
@@ -138,10 +140,10 @@ class FeedbackModule(ValidatedModel):
         is_new_object = self._state.adding
         super().save(**kwargs)
 
-        if is_new_object and type(self) == FeedbackModule:
+        if is_new_object and type(self) is FeedbackModule:
             self._save_child_object()
 
-    def _save_child_object(self) -> Optional["FeedbackModule"]:
+    def _save_child_object(self) -> FeedbackModule | None:
         for subclass in type(self).__subclasses__():
             if subclass.MODULE_TYPE == self.module_type:
                 return subclass.objects.create(**self._to_child_field_dict())
@@ -155,7 +157,7 @@ class FeedbackModule(ValidatedModel):
             "order": self.order,
         }
 
-    def get_typed_module(self) -> "FeedbackModule":
+    def get_typed_module(self) -> FeedbackModule:
         try:
             module_type = FeedbackFormModuleType(self.module_type)
         except ValueError:
@@ -187,15 +189,18 @@ class MarkdownFeedbackModule(FeedbackModule):
     )
     content = MarkdownField(
         default="# Heading 1\n\nWrite content here",
-        help_text="You may include <code>{{ average_score }}</code> in the text. It will be replaced by the average score for the project.",
+        help_text=(
+            "You may include <code>{{ average_score }}</code> in the text. "
+            "It will be replaced by the average score for the project."
+        ),
     )
 
     def get_html(self):
         return self._meta.get_field("content").value_to_html(self)
 
     def __str__(self):
-        l = min(50, self.content.find("\n"))
-        first_line = self.content[:l]
+        end = min(50, self.content.find("\n"))
+        first_line = self.content[:end]
         return f"Markdown module ({self.order}) - {first_line}"
 
     def render_html(self, rubric_responses: models.QuerySet[RubricResponse]):
@@ -266,7 +271,7 @@ class ScoreTableFeedbackModule(FeedbackModule):
 
     def get_rows(
         self, rubric_responses: models.QuerySet[RubricResponse]
-    ) -> Generator[QuestionRow, None, None]:
+    ) -> Generator[QuestionRow]:
         question_qs = (
             QuestionResponse.objects.filter(
                 rubric_response__in=rubric_responses, question__in=self.questions.all()
@@ -289,10 +294,11 @@ class ScoreTableFeedbackModule(FeedbackModule):
         short_description = question.short_description
         long_description = question.long_description
 
-        if self.use_weighted_scores:
-            get_score = lambda resp: resp.score()
-        else:
-            get_score = lambda resp: resp.unweighted_score()
+        get_score = (
+            QuestionResponse.score
+            if self.use_weighted_scores
+            else QuestionResponse.unweighted_score
+        )
         scores = map(get_score, question_responses)
 
         if self.remove_empty_scores:
@@ -326,14 +332,18 @@ class ChoiceResponseListFeedbackModule(FeedbackModule):
     display_description = models.BooleanField(
         "Display description",
         default=True,
-        help_text="If checked, the choice description is displayed in the list. Otherwise the choice key is displayed.",
+        help_text=(
+            "If checked, the choice description is displayed in the list. "
+            "Otherwise the choice key is displayed."
+        ),
     )
 
     remove_duplicates = models.BooleanField(
         "Remove duplicates",
         default=True,
         help_text=(
-            "If checked, response choices will only be displayed once, regardless of how many times the response is chosen. "
+            "If checked, response choices will only be displayed once, regardless "
+            "of how many times the response is chosen. "
             "Otherwise, choices will be listed once for each time they are chosen."
         ),
     )
@@ -374,14 +384,14 @@ class ChoiceResponseListFeedbackModule(FeedbackModule):
 
     def _expand_responses(
         self, question_responses: Iterable[QuestionResponse]
-    ) -> Generator[tuple[str, str], None, None]:
+    ) -> Generator[tuple[str, str]]:
         for resp in question_responses:
             if not resp:
                 continue
             elif isinstance(resp.response, list) and isinstance(
                 resp.response_external(), list
             ):
-                yield from zip(resp.response, resp.response_external())
+                yield from zip(resp.response, resp.response_external(), strict=False)
             else:
                 yield (resp.response, resp.response_external())
 

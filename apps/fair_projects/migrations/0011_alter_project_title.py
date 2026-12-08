@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("fair_projects", "0010_alter_student_options_alter_teacher_options_and_more"),
     ]

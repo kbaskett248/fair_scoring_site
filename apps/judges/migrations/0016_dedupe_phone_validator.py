@@ -7,7 +7,6 @@ import apps.judges.models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("judges", "0015_alter_judge_options_alter_judge_phone_and_more"),
     ]

@@ -1,9 +1,9 @@
 from collections import OrderedDict
 from io import StringIO
+from itertools import pairwise
 
 import tablib
 from django.contrib.auth.models import Group, Permission, User
-from django.contrib.contenttypes.models import ContentType
 from django.core import mail
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management import call_command
@@ -112,7 +112,7 @@ class TeacherTests(TestCase):
         data_dict["last_name"] = "Testerson"
         data_dict["school"] = "Test School 2"
 
-        user = User.objects.create_user(
+        User.objects.create_user(
             data_dict["username"],
             email=data_dict["email"],
             first_name=data_dict["first_name"],
@@ -156,10 +156,13 @@ class InitGroupsTest(TestCase):
         self.assertQuerySetEqual(
             fair_runners_group.permissions.all(),
             [
-                "<Permission: Authentication and Authorization | group | Can add group>",
+                "<Permission: Authentication and Authorization | group "
+                "| Can add group>",
                 "<Permission: Authentication and Authorization | user | Can add user>",
-                "<Permission: Authentication and Authorization | user | Can change user>",
-                "<Permission: Authentication and Authorization | user | Can delete user>",
+                "<Permission: Authentication and Authorization | user "
+                "| Can change user>",
+                "<Permission: Authentication and Authorization | user "
+                "| Can delete user>",
                 "<Permission: Judges | judge | Can add judge>",
                 "<Permission: Judges | judge | Can change judge>",
                 "<Permission: Judges | judge | Can delete judge>",
@@ -183,7 +186,8 @@ class InitGroupsTest(TestCase):
                 "<Permission: Fair Projects | project | Can add project>",
                 "<Permission: Fair Projects | project | Can change project>",
                 "<Permission: Fair Projects | project | Can delete project>",
-                "<Permission: Fair Projects | teacher | Designate this user as a teacher>",
+                "<Permission: Fair Projects | teacher "
+                "| Designate this user as a teacher>",
             ],
             transform=repr,
         )
@@ -196,7 +200,7 @@ def make_student(**kwargs) -> Student:
 class StudentTests(TestCase):
     def test_str(self, first_name: str = "Diana", last_name: str = "Prince"):
         student = make_student(first_name=first_name, last_name=last_name)
-        self.assertEqual(str(student), "{0} {1}".format(first_name, last_name))
+        self.assertEqual(str(student), f"{first_name} {last_name}")
 
 
 def make_project(category_name: str = None, division_name: str = None, **kwargs):
@@ -210,7 +214,7 @@ def make_project(category_name: str = None, division_name: str = None, **kwargs)
             kwargs["category"] = baker.make(Category, short_description=category_name)
             kwargs["subcategory"] = baker.make(
                 Subcategory,
-                short_description="Subcategory of %s" % category_name,
+                short_description=f"Subcategory of {category_name}",
                 category=kwargs["category"],
             )
     if division_name:
@@ -257,7 +261,7 @@ class ProjectTests(TestCase):
         category = baker.make(Category, short_description="Test category")
         subcategory = baker.make(
             Subcategory,
-            short_description="Subcategory of %s" % category.short_description,
+            short_description=f"Subcategory of {category.short_description}",
             category=category,
         )
         division = baker.make(Division, short_description="Test division")
@@ -281,7 +285,10 @@ class ProjectTests(TestCase):
         self.assertEqual(
             project.average_score(),
             0,
-            msg="average_score should be zero for project with unanswered judging instances",
+            msg=(
+                "average_score should be zero for project with unanswered "
+                "judging instances"
+            ),
         )
 
     def test_average_score_is_equal_to_instance_score(self):
@@ -291,12 +298,18 @@ class ProjectTests(TestCase):
         self.assertGreater(
             project.average_score(),
             0,
-            msg="average_score should be greater than zero for project with answered judging instances",
+            msg=(
+                "average_score should be greater than zero for project with "
+                "answered judging instances"
+            ),
         )
         self.assertEqual(
             project.average_score(),
             ji.score(),
-            msg="average_score should be equal to JudgingInstance score when there is only one judging instance",
+            msg=(
+                "average_score should be equal to JudgingInstance score when "
+                "there is only one judging instance"
+            ),
         )
 
     def test_num_scores_is_zero_for_project_with_no_rubrics(self):
@@ -323,7 +336,7 @@ class ProjectTests(TestCase):
 
 def make_rubric():
     rubric = baker.make(Rubric, name="Test Rubric")
-    default_weight = float("{0:.3f}".format(1 / len(Question.CHOICE_TYPES)))
+    default_weight = float(f"{1 / len(Question.CHOICE_TYPES):.3f}")
     for idx, question_type in enumerate(Question.available_types(), start=1):
         question_is_choice_type = question_type in Question.CHOICE_TYPES
         weight = 0
@@ -333,9 +346,9 @@ def make_rubric():
             Question,
             id=idx,
             rubric=rubric,
-            short_description="Question %s" % question_type,
-            long_description="This is for question %s" % question_type,
-            help_text="This is help text for question %s" % question_type,
+            short_description=f"Question {question_type}",
+            long_description=f"This is for question {question_type}",
+            help_text=f"This is help text for question {question_type}",
             weight=weight,
             question_type=question_type,
             required=True,
@@ -347,7 +360,7 @@ def make_rubric():
                     question=question,
                     order=key,
                     key=str(key),
-                    description="Choice %s" % key,
+                    description=f"Choice {key}",
                 )
     return rubric
 
@@ -462,12 +475,15 @@ class TestJudgeAssignmentAndProjectScoring(TestCase):
             qs.all(),
             existing_instances,
             transform=repr,
-            msg="Judge assignment is not steady. Assigning again without changed inputs results in changed assignments.",
+            msg=(
+                "Judge assignment is not steady. Assigning again without changed "
+                "inputs results in changed assignments."
+            ),
         )
 
     def test_unanswered_projects_are_sorted_by_project_number(self):
         project_list = get_projects_sorted_by_score()
-        for project1, project2 in zip(project_list[:-1], project_list[1:]):
+        for project1, project2 in pairwise(project_list):
             self.assertLess(
                 project1.number,
                 project2.number,
@@ -556,7 +572,7 @@ class TestResultsPage(TestCase):
         cls.user_with_permission.user_permissions.add(permission)
 
         cls.results_url = reverse("fair_projects:project_results")
-        cls.results_link = '<a href="%s">Results</a>' % cls.results_url
+        cls.results_link = f'<a href="{cls.results_url}">Results</a>'
 
     def test_results_view_redirects_anonymous(self):
         response = self.client.get(self.results_url, follow=True)
@@ -654,15 +670,11 @@ class TestProjectResource(TestCase):
         cls.headers = ("number", "title", "category", "subcategory", "division")
 
         cls.resource = ProjectResource()
-        cls.category = baker.make(
-            Category, short_description="Category 1"
-        )  # type: Category
+        cls.category = baker.make(Category, short_description="Category 1")  # type: Category
         cls.subcategory = baker.make(
             Subcategory, short_description="Subcategory 1", category=cls.category
         )  # type: Subcategory
-        cls.division = baker.make(
-            Division, short_description="Division 1"
-        )  # type: Division
+        cls.division = baker.make(Division, short_description="Division 1")  # type: Division
         cls.instance = baker.make(
             Project,
             category=cls.category,

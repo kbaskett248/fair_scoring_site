@@ -57,10 +57,8 @@ class Judge(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     phone = PhoneField()
     has_device = models.BooleanField(
-        verbose_name=(
-            "Do you have a smartphone or tablet to use during fair " "judging?"
-        ),
-        help_text=("This device will be used with our electronic judging " "system."),
+        verbose_name=("Do you have a smartphone or tablet to use during fair judging?"),
+        help_text=("This device will be used with our electronic judging system."),
     )
 
     education = models.ForeignKey(
@@ -110,7 +108,7 @@ class Judge(models.Model):
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
-        super(Judge, self).save(
+        super().save(
             force_insert=force_insert,
             force_update=force_update,
             using=using,
@@ -128,14 +126,14 @@ def create_judge(
     first_name: str,
     last_name: str,
     phone: str,
-    education: "JudgeEducation | None",
-    fair_exp: "JudgeFairExperience | None",
+    education: JudgeEducation | None,
+    fair_exp: JudgeFairExperience | None,
     categories: Iterable[Any],
     divisions: Iterable[Any],
     password: str | None = None,
     has_device: bool = True,
     output_stream: Any = None,
-) -> "Judge | None":
+) -> Judge | None:
     def write_output(message: str) -> None:
         if output_stream:
             output_stream.write(message)
@@ -149,7 +147,7 @@ def create_judge(
             password = make_random_password()
         user.set_password(password)
     else:
-        write_output("Judge user %s already exists" % username)
+        write_output(f"Judge user {username} already exists")
 
     judges_group = Group.objects.get(name="Judges")
     if judges_group.pk not in user.groups.all():
@@ -173,7 +171,7 @@ def create_judge(
             judge.categories.add(*categories)
             judge.divisions.add(*divisions)
             judge.save()
-            write_output("Judge %s created" % username)
+            write_output(f"Judge {username} created")
             return judge
         else:
             return judge

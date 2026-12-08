@@ -5,7 +5,7 @@ from apps.rubrics.models.rubric import Choice, Question, Rubric
 
 def make_test_rubric(name: str = "Test Rubric") -> Rubric:
     rubric = baker.make(Rubric, name=name)
-    default_weight = float("{0:.3f}".format(1 / len(Question.CHOICE_TYPES)))
+    default_weight = float(f"{1 / len(Question.CHOICE_TYPES):.3f}")
     for idx, question_type in enumerate(Question.available_types(), start=1):
         question_is_choice_type = question_type in Question.CHOICE_TYPES
         weight = 0.0
@@ -15,9 +15,9 @@ def make_test_rubric(name: str = "Test Rubric") -> Rubric:
             Question,
             id=idx,
             rubric=rubric,
-            short_description="Question %s" % question_type,
-            long_description="This is for question %s" % question_type,
-            help_text="This is help text for question %s" % question_type,
+            short_description=f"Question {question_type}",
+            long_description=f"This is for question {question_type}",
+            help_text=f"This is help text for question {question_type}",
             weight=weight,
             question_type=question_type,
             required=True,
@@ -29,6 +29,6 @@ def make_test_rubric(name: str = "Test Rubric") -> Rubric:
                     question=question,
                     order=key,
                     key=str(key),
-                    description="Choice %s" % key,
+                    description=f"Choice {key}",
                 )
     return rubric

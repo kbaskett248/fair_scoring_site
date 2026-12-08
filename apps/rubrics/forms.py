@@ -89,7 +89,7 @@ class RubricForm(forms.Form):
     }
 
     def __init__(self, instance=None, **kwargs):
-        super(RubricForm, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.instance = instance
 
     def save(self, commit=True):
@@ -107,12 +107,12 @@ def rubric_form_factory(
     field_dict=RubricForm.DEFAULT_FIELD_DICT,
     template_dict=RubricForm.DEFAULT_TEMPLATE_DICT,
 ):
-    form_name = "RubricForm%s" % rubric.pk
+    form_name = f"RubricForm{rubric.pk}"
     form_bases = (RubricForm,)
     field_order = []
     form_dict = {"title": rubric.name, "rubric": rubric, "field_order": field_order}
     for question in rubric.ordered_question_set.all():
-        name = "question_%s" % question.pk
+        name = f"question_{question.pk}"
         field_order.append(name)
         field = field_dict.get(question.question_type, default_field)(
             question, override_required
@@ -145,7 +145,7 @@ class ValidatedForm(ModelForm):
     """
 
     def clean(self):
-        cleaned_data = super(ValidatedForm, self).clean()
+        cleaned_data = super().clean()
         self._meta.model.validate(**cleaned_data)
         if self.instance:
             self.instance.validate_instance(**cleaned_data)
