@@ -14,3 +14,6 @@ fair_scoring_site/settings.py
 /.venv
 **/__pycache__
 /staticfiles
+.env
+.env.*
+!.env.example
