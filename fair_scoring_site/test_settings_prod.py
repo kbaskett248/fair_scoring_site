@@ -26,6 +26,7 @@ django.setup()
 print(json.dumps({
     "engine": s.DATABASES["default"]["ENGINE"],
     "db_host": s.DATABASES["default"]["HOST"],
+    "db": s.DATABASES["default"],
     "conn_max_age": s.DATABASES["default"]["CONN_MAX_AGE"],
     "hosts": s.ALLOWED_HOSTS,
     "origins": s.CSRF_TRUSTED_ORIGINS,
@@ -63,6 +64,11 @@ def run_prod(env: dict[str, str], code: str = DUMP) -> subprocess.CompletedProce
             "RENDER_EXTERNAL_HOSTNAME",
             "ADMINS",
             "DEBUG",
+            "DB_NAME",
+            "DB_USER",
+            "DB_PASSWORD",
+            "DB_HOST",
+            "DB_PORT",
             "SERVER_EMAIL",
         }
         and not k.startswith("EMAIL_")
@@ -81,6 +87,12 @@ def run_prod(env: dict[str, str], code: str = DUMP) -> subprocess.CompletedProce
 class ProdSettingsTests(SimpleTestCase):
     def load(self, **extra: str) -> dict:
         result = run_prod({**BASE_ENV, **extra})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def load_without_url(self, **extra: str) -> dict:
+        env = {k: v for k, v in BASE_ENV.items() if k != "DATABASE_URL"}
+        result = run_prod({**env, **extra})
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
@@ -170,11 +182,41 @@ class ProdSettingsTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SECRET_KEY", result.stderr)
 
-    def test_missing_database_url_raises(self):
-        env = {k: v for k, v in BASE_ENV.items() if k != "DATABASE_URL"}
-        result = run_prod(env)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("DATABASE_URL", result.stderr)
+    def test_database_url_takes_precedence_over_variables(self):
+        data = self.load(DB_HOST="other", DB_NAME="other")
+        self.assertEqual(data["db"]["HOST"], "h")
+        self.assertEqual(data["db"]["NAME"], "db")
+
+    def test_database_variables_without_url(self):
+        data = self.load_without_url(
+            DB_NAME="n", DB_USER="u2", DB_PASSWORD="p2", DB_HOST="h2", DB_PORT="6543"
+        )
+        db = data["db"]
+        self.assertEqual(db["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(
+            (db["NAME"], db["USER"], db["PASSWORD"], db["HOST"], db["PORT"]),
+            ("n", "u2", "p2", "h2", "6543"),
+        )
+        self.assertEqual(db["CONN_MAX_AGE"], 600)
+        self.assertIs(db["CONN_HEALTH_CHECKS"], True)
+
+    def test_database_variable_defaults(self):
+        db = self.load_without_url(DB_HOST="dbhost")["db"]
+        self.assertEqual(
+            (db["NAME"], db["USER"], db["PASSWORD"], db["HOST"], db["PORT"]),
+            ("fair_scoring_site", "postgres", "postgres", "dbhost", "5432"),
+        )
+
+    def test_no_database_settings_uses_defaults(self):
+        db = self.load_without_url()["db"]
+        self.assertEqual(db["HOST"], "localhost")
+        self.assertEqual(db["NAME"], "fair_scoring_site")
+
+    def test_blank_database_url_falls_back_to_variables(self):
+        for blank in ("", "   "):
+            with self.subTest(blank=blank):
+                data = self.load(DATABASE_URL=blank, DB_HOST="fallback")
+                self.assertEqual(data["db"]["HOST"], "fallback")
 
     def test_missing_default_from_email_raises(self):
         env = {k: v for k, v in BASE_ENV.items() if k != "DEFAULT_FROM_EMAIL"}

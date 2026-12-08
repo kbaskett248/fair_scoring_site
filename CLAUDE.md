@@ -22,7 +22,7 @@ Postgres tests run pytest against a PostgreSQL server, the way CI does (`docker/
 - `fair_scoring_site/settings_common.py`: shared apps, middleware, and constance config. Every other settings module imports it.
 - `fair_scoring_site/settings_dev.py`: local development. SQLite at `db.sqlite3`, debug toolbar, and email written to `app-messages/`.
 - `fair_scoring_site/settings_test.py`: tests. In-memory SQLite and locmem email. pytest loads it through `DJANGO_SETTINGS_MODULE` in `pyproject.toml`, so tests use `fair_scoring_site.settings_test` no matter what the local settings say.
-- `fair_scoring_site/settings_prod.py`: production. Reads configuration from environment variables and fails at startup if a required one is missing. Required: `SECRET_KEY`, `DATABASE_URL`, `DEFAULT_FROM_EMAIL`, `EMAIL_HOST`. The full list is in `RENDER_DEPLOYMENT.md`, and `.env.example` shows the values.
+- `fair_scoring_site/settings_prod.py`: production. Reads configuration from environment variables and fails at startup if a required one is missing. Required: `SECRET_KEY`, `DEFAULT_FROM_EMAIL`, `EMAIL_HOST`. The database comes from `DATABASE_URL`, or from `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT` when it's unset (`fair_scoring_site/database.py`). The full list is in `RENDER_DEPLOYMENT.md`, and `.env.example` shows the values.
 - `fair_scoring_site/settings.py`: local, gitignored, and required. `manage.py` loads it by default. On a fresh clone, create it with one line: `from .settings_dev import *`.
 
 ## Deployment

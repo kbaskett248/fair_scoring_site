@@ -65,7 +65,12 @@ Every variable goes in one Environment Group, which you create in
 | Name | Required | Default | Purpose |
 |---|---|---|---|
 | `SECRET_KEY` | yes | none | Django secret key. Generate one with the command below. |
-| `DATABASE_URL` | yes | none | The database's Internal Database URL, from [step 1](#1-create-the-postgresql-database). Whitespace is stripped. The app sets a 600-second connection lifetime and health checks. |
+| `DATABASE_URL` | no | none | The database's Internal Database URL, from [step 1](#1-create-the-postgresql-database). Whitespace is stripped, and a blank value counts as unset. It takes precedence over the `DB_*` variables. The app sets a 600-second connection lifetime and health checks. Recommended on Render. |
+| `DB_NAME` | no | `fair_scoring_site` | Database name. Used only when `DATABASE_URL` is unset. |
+| `DB_USER` | no | `postgres` | Database user. Used only when `DATABASE_URL` is unset. |
+| `DB_PASSWORD` | no | `postgres` | Database password. Used only when `DATABASE_URL` is unset. |
+| `DB_HOST` | no | `localhost` | Database host. Used only when `DATABASE_URL` is unset. |
+| `DB_PORT` | no | `5432` | Database port. Used only when `DATABASE_URL` is unset. |
 | `DEFAULT_FROM_EMAIL` | yes | none | From address for outgoing mail. It must be on the Resend-verified domain. |
 | `EMAIL_HOST` | yes | none | SMTP host, `smtp.resend.com`. |
 | `ALLOWED_HOSTS` | no | empty | Comma-separated hostnames, such as your custom domain. |
@@ -483,7 +488,9 @@ restarts workers periodically, which limits memory growth over time.
 
 **Startup fails with `RuntimeError: Required environment variable NAME is not set`.** The variable
 named in the message is missing from the environment group, or it's set to an empty value. Add
-it, then redeploy.
+it, then redeploy. Only `SECRET_KEY`, `DEFAULT_FROM_EMAIL`, and `EMAIL_HOST` are required. A
+missing database setting doesn't raise this error; the app falls back to the `DB_*` defaults and
+fails to connect to `localhost`, so check `DATABASE_URL` if the logs show a connection error.
 
 **Startup fails with `RuntimeError: Environment variable NAME must be a boolean` or `must be an
 integer`.** The variable has a value the app can't read. Boolean variables, such as `EMAIL_USE_TLS`, take `1`, `true`, `yes`, `on`, `0`, `false`, `no`, or `off`. Integer variables take digits only, such as `GUNICORN_WORKERS=2`.

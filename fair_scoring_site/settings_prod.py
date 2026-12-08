@@ -1,7 +1,6 @@
 import os
 
-import dj_database_url
-
+from .database import database_config_from_env
 from .env import env_admins, env_bool, env_int, env_list, env_required
 from .settings_common import *
 
@@ -20,13 +19,7 @@ if RENDER_EXTERNAL_HOSTNAME:
     if render_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(render_origin)
 
-# dj_database_url.config() returns {} when DATABASE_URL is unset,
-# so the variable is checked here instead.
-DATABASES = {
-    "default": dj_database_url.parse(
-        env_required("DATABASE_URL"), conn_max_age=600, conn_health_checks=True
-    )
-}
+DATABASES = {"default": database_config_from_env()}
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
