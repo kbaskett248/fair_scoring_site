@@ -47,9 +47,10 @@ urlpatterns = [
     re_path(r"^judges/", include("apps.judges.urls")),
 ]
 
-# Checked against INSTALLED_APPS rather than DEBUG: debug_toolbar.urls fails to import
-# when the app isn't installed, and test settings enable DEBUG without it.
-if "debug_toolbar" in settings.INSTALLED_APPS:
+# The toolbar is routed only in DEBUG mode.
+# The INSTALLED_APPS check is also needed because debug_toolbar.urls fails to import
+# when the app isn't installed, which happens under the test settings (DEBUG = True).
+if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
     import debug_toolbar
 
     urlpatterns = [
