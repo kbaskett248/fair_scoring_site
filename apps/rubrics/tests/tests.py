@@ -145,7 +145,11 @@ class QuestionTests(HypTestCase):
                 else:
                     self.assertEqual(question.num_choices_display(), "-")
 
-    @given(question_type=sane_text())
+    @given(
+        question_type=sane_text().filter(
+            lambda x: x not in {value for value, _ in Question.TYPES}
+        )
+    )
     def test_invalid_question_type_raises_error(self, question_type):
         with self.assertRaises(ValidationError):
             baker.make(Question, rubric=self.rubric, question_type=question_type)
