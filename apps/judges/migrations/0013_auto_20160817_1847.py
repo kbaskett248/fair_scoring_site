@@ -9,7 +9,6 @@ import apps.judges.models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("judges", "0012_auto_20160816_1917"),
     ]

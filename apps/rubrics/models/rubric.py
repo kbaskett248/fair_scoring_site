@@ -336,7 +336,11 @@ class RubricResponse(models.Model):
 
     def question_answer_iter(self):
         for resp in self.ordered_questionresponse_set.select_related("question").all():
-            yield resp.question.question_type, resp.question.description(), resp.response_external()
+            yield (
+                resp.question.question_type,
+                resp.question.description(),
+                resp.response_external(),
+            )
 
     def get_form_data(self):
         return {

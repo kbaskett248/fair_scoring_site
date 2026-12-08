@@ -914,9 +914,7 @@ class QuestionResponseClearingTests(HypTestCase):
         question = self.rub_response.rubric.question_set.filter(
             question_type=question_type
         ).first()  # type: Question
-        response = self.rub_response.questionresponse_set.get(
-            question_id=question.id
-        )  # type: QuestionResponse
+        response = self.rub_response.questionresponse_set.get(question_id=question.id)  # type: QuestionResponse
 
         self.assertTrue(response.question_answered)
 

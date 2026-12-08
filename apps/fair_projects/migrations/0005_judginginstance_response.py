@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("rubrics", "0003_auto_20160817_1847"),
         ("fair_projects", "0004_auto_20160813_2104"),

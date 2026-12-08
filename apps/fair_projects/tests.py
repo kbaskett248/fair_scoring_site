@@ -654,15 +654,11 @@ class TestProjectResource(TestCase):
         cls.headers = ("number", "title", "category", "subcategory", "division")
 
         cls.resource = ProjectResource()
-        cls.category = baker.make(
-            Category, short_description="Category 1"
-        )  # type: Category
+        cls.category = baker.make(Category, short_description="Category 1")  # type: Category
         cls.subcategory = baker.make(
             Subcategory, short_description="Subcategory 1", category=cls.category
         )  # type: Subcategory
-        cls.division = baker.make(
-            Division, short_description="Division 1"
-        )  # type: Division
+        cls.division = baker.make(Division, short_description="Division 1")  # type: Division
         cls.instance = baker.make(
             Project,
             category=cls.category,

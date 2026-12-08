@@ -7,7 +7,6 @@ import apps.rubrics.models.feedback_form
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("rubrics", "0008_feedbackform"),
     ]
