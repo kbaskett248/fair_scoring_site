@@ -275,7 +275,8 @@ Check the rubric's questions against what your judges use before judging starts.
 
 Run these commands in this order from the Render Shell. The rubric from the previous section must
 exist first. The lookup commands use `get_or_create`, so running them again is safe. Run each
-import command once per file.
+import command once per file. Each import reads a file in a specific format. See
+[Import file formats](#import-file-formats).
 
 | Command | What it does | Needed on a new site |
 |---|---|---|
@@ -306,6 +307,114 @@ rm /tmp/teachers.csv
 
 The file holds personal data, so delete it after the import. Don't commit teacher or student data
 to the repository.
+
+### Import file formats
+
+Create each file in the Render Shell, as the steps above describe. Use the header names below
+exactly as written. Each command reads the first line as the header row and detects the delimiter,
+so CSV and TSV both parse. Use the format each command's help names: CSV for `importteachers` and
+`importprojects`, and TSV for `importjudges`.
+
+The examples below import cleanly on a new site, after the setup steps above.
+
+#### importteachers
+
+`importteachers` reads a CSV file with one teacher per row.
+
+| Column | Required | Notes |
+|---|---|---|
+| `Username` | Yes | The sign-in name. An existing username is left as it is. |
+| `First Name` | Yes | |
+| `Last Name` | Yes | Students link to a teacher by last name, so it must be unique among teachers. |
+| `School` | Yes | The school is created if it doesn't exist. |
+| `Email` | Yes, unless you pass `--email` | Without it, the import stops with `NOT NULL constraint failed: auth_user.email`. |
+| `Password` | No | Read from the file, but teachers can't sign in with it. See [Known limitations](#known-limitations). |
+
+Example, saved as `teachers.csv`:
+
+```
+Username,First Name,Last Name,School,Email
+rivera.e,Elena,Rivera,Lincoln Middle School,erivera@example.com
+okafor.d,David,Okafor,Lincoln Middle School,dokafor@example.com
+```
+
+The options are:
+
+- `-e EMAIL`, `--email EMAIL`: Uses this address for every teacher, in place of the `Email` column.
+- `-p PASSWORD`, `--password PASSWORD`: Uses this password for every teacher, in place of the
+  `Password` column. Teachers still can't sign in with it. See [Known limitations](#known-limitations).
+
+#### importprojects
+
+`importprojects` reads a CSV file with one project per row. A row can list up to three students.
+
+| Column | Required | Notes |
+|---|---|---|
+| `Title` | Yes | |
+| `Abstract` | No | |
+| `Subcategory` | Yes | A subcategory from `initfaircategories`, such as `Physics and Astronomy`. Use the full name. The lookup matches any subcategory whose name contains the value, so a short name such as `Energy` can match two rows and stop the import. |
+| `Division` | Yes | `Middle School` or `High School`. |
+| `Student N First Name` and `Student N Last Name` | Yes, for each student | Replace `N` with 1, 2, or 3. A column numbered 4 or higher stops the import with an `IndexError`. |
+| `Student N Ethnicity` | Yes, for each student | An exact match to `Hispanic`, `Black`, or `Caucasian`. Any other value stops the import unless you add it in the admin first. |
+| `Student N Gender` | Yes, for each student | Use `M` or `F`. A value that starts with `M` is saved as `M`, and any other value is saved as `F`. A blank value stops the import. |
+| `Student N Teacher` | Yes, for each student | The last name of one teacher loaded by `importteachers`. It must match exactly one teacher. |
+| `Student N Grade` | Yes, for each student | A whole number, such as `7`. |
+| `Student N Email` | No | The import doesn't save student emails, so leave this column out. |
+
+Don't add a `Category` column. The import stops with a `ValueError`, because the category comes from
+the subcategory.
+
+Example, saved as `projects.csv`:
+
+```
+Title,Abstract,Subcategory,Division,Student 1 First Name,Student 1 Last Name,Student 1 Ethnicity,Student 1 Gender,Student 1 Teacher,Student 1 Grade
+Salt Water Filters,Testing filters on brackish water,Physics and Astronomy,Middle School,Ava,Chen,Caucasian,F,Rivera,7
+Pond Algae Growth,How light affects algae,Plant Sciences,High School,Maya,Patel,Hispanic,F,Okafor,10
+```
+
+The import runs as one transaction. If it stops on a bad row, nothing from the file is saved. Fix the
+file and run the command again.
+
+#### importjudges
+
+`importjudges` reads a TSV (tab-separated) file with one judge per row.
+
+| Column | Required | Notes |
+|---|---|---|
+| `First Name` | Yes | |
+| `Last Name` | Yes | |
+| `Email` | Yes | |
+| `Phone` | Yes | Required for now. Without this column, the first row stops the import with `IntegrityError: NOT NULL constraint failed: judges_judge.phone`. A blank cell is accepted. |
+| `Education` | Yes | One of the choices from `initjudges`: `High School`, `Some college`, `Associate's degree`, `Bachelor's degree`, `Master's degree`, `Professional degree`, or `Doctorate degree`. |
+| `Fair Experience` | Yes | One of `First time`, `1-3 years`, `4-6 years`, `7-9 years`, or `10+ years`. |
+| `Categories` | Yes | Comma-separated category names from `initfaircategories`: `Physical Sciences` and `Life Sciences`. |
+| `Divisions` | Yes | Comma-separated: `Middle School` and `High School`. |
+| `Username` | No | Defaults to the first letter of the first name plus the last name, in lowercase. `Grace Hopper` becomes `ghopper`. |
+| `Password` | No | Defaults to a random password. |
+
+`Education`, `Fair Experience`, `Categories`, and `Divisions` create a new row when the value doesn't
+match an existing one. A typo such as `Physical Scinces` makes a new category, and the judge gets
+that category instead of the right one. Check the spelling before you import.
+
+Example, saved as `judges.tsv`. Each separator is a tab character:
+
+```
+First Name	Last Name	Email	Phone	Education	Fair Experience	Categories	Divisions
+Grace	Hopper	ghopper@example.com	555-0100	Bachelor's degree	1-3 years	Physical Sciences, Life Sciences	Middle School, High School
+Alan	Turing	aturing@example.com	555-0101	Master's degree	First time	Physical Sciences	High School
+```
+
+The options are:
+
+- `-e EMAIL`, `--email EMAIL`, `-p PASSWORD`, `--password PASSWORD`, and `-P PHONE`, `--phone PHONE`:
+  Each one fills in its value only when the file has no matching column. If the file has the column,
+  its values are used, even when a cell is blank. Use `--phone` to supply a number when the file has
+  no `Phone` column. It gives every judge the same number, so use it only for test data.
+
+`importjudges` isn't atomic. Each judge is saved as its row is read, so if the import fails partway,
+the judges before the failing row stay in the database. Fix the file and run the command again.
+Judges that already exist are skipped with `Judge user <username> already exists`, so the rerun
+doesn't create duplicates. Check the judges created before the failure in the admin.
 
 ### Send a test email
 
