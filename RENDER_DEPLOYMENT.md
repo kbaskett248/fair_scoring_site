@@ -37,7 +37,8 @@ first try.
 1. In Resend, add your sending domain. Resend shows DNS records for it. Add those records at your
    DNS provider, then wait until Resend marks the domain as verified.
 2. Create an API key that has permission to send email. Copy the key when Resend shows it.
-3. Use these SMTP values. They become environment variables in the next section.
+3. Use these SMTP values. You enter them as environment variables in
+   [step 2 of Render setup](#2-create-the-environment-group).
 
    | Setting | Value |
    |---|---|
@@ -51,22 +52,23 @@ first try.
    To use implicit TLS on port 465 instead, set `EMAIL_PORT=465`, `EMAIL_USE_SSL=true`, and
    `EMAIL_USE_TLS=false`. Set only one of `EMAIL_USE_TLS` and `EMAIL_USE_SSL` to `true`.
 
-`DEFAULT_FROM_EMAIL` must use the verified domain. Mail from any other domain is rejected or
-ends up in spam, depending on Resend's checks.
+`DEFAULT_FROM_EMAIL` and `SERVER_EMAIL` must both use the verified domain. `SERVER_EMAIL` is the
+sender for error emails to `ADMINS` and for the `sendtestemail --admins` message. If you don't set
+it, it uses `DEFAULT_FROM_EMAIL`. Mail from any other domain is rejected or ends up in spam,
+depending on Resend's checks.
 
 ## Environment variables
 
-Set the variables once, in an **Environment Group**, and link that group to the web service. An
-environment group is a Render feature for sharing variables across services. In the dashboard,
-go to **Environment Groups**, choose **New Environment Group**, add the variables below, and save.
+Every variable goes in one Environment Group, which you create in
+[step 2 of Render setup](#2-create-the-environment-group). This table lists each variable.
 
 | Name | Required | Default | Purpose |
 |---|---|---|---|
 | `SECRET_KEY` | yes | none | Django secret key. Generate one with the command below. |
-| `DATABASE_URL` | yes | none | The database's Internal Database URL. Whitespace is stripped. The app sets a 600-second connection lifetime and health checks. |
+| `DATABASE_URL` | yes | none | The database's Internal Database URL, from [step 1](#1-create-the-postgresql-database). Whitespace is stripped. The app sets a 600-second connection lifetime and health checks. |
 | `DEFAULT_FROM_EMAIL` | yes | none | From address for outgoing mail. It must be on the Resend-verified domain. |
 | `EMAIL_HOST` | yes | none | SMTP host, `smtp.resend.com`. |
-| `DEBUG` | no | `false` | Accepts `1`, `true`, `yes`, `on`, `0`, `false`, `no`, or `off`. Any other value stops startup. Leave it unset in production. |
+| `DEBUG` | no | `false` | Accepts `1`, `true`, `yes`, `on`, `0`, `false`, `no`, or `off`. An empty value counts as false. Any other value stops startup. Leave it unset in production. |
 | `ALLOWED_HOSTS` | no | empty | Comma-separated hostnames, such as your custom domain. |
 | `CSRF_TRUSTED_ORIGINS` | no | empty | Comma-separated origins with the scheme, such as `https://scores.example.org`. |
 | `RENDER_EXTERNAL_HOSTNAME` | no | none | Set by Render. The app adds it to `ALLOWED_HOSTS`, and adds `https://` plus the hostname to `CSRF_TRUSTED_ORIGINS`. Don't set it yourself. |
@@ -76,17 +78,22 @@ go to **Environment Groups**, choose **New Environment Group**, add the variable
 | `EMAIL_USE_TLS` | no | `true` | STARTTLS. Use with port 587. |
 | `EMAIL_USE_SSL` | no | `false` | Implicit TLS. Use with port 465, and set `EMAIL_USE_TLS=false`. |
 | `EMAIL_TIMEOUT` | no | `30` | SMTP timeout, in seconds. |
-| `SERVER_EMAIL` | no | `DEFAULT_FROM_EMAIL` | From address for error emails sent to `ADMINS`. |
+| `SERVER_EMAIL` | no | `DEFAULT_FROM_EMAIL` | From address for error emails sent to `ADMINS`. Like `DEFAULT_FROM_EMAIL`, it must be on the Resend-verified domain. |
 | `ADMINS` | no | empty | Who gets error emails, as `Name <a@example.com>,Other <b@example.com>`. Quote a name that contains a comma. An entry without an `@` stops startup. |
-| `SECURE_HSTS_SECONDS` | no | `31536000` | HSTS `max-age`, in seconds. See [Custom domain](#custom-domain-optional) before you keep the default. |
+| `SECURE_HSTS_SECONDS` | no | `31536000` | HSTS `max-age`, in seconds. See [HSTS caution](#hsts-caution) before you keep the default. |
 | `DJANGO_LOG_LEVEL` | no | `INFO` | Log level for the `django` logger. |
 | `PORT` | no | `8000` in the image | Port gunicorn binds to. Render sets it, so you don't set it yourself. |
-| `GUNICORN_WORKERS` | no | `2` | Number of gunicorn worker processes. See [Instance size](#2-create-the-web-service). |
+| `GUNICORN_WORKERS` | no | `2` | Number of gunicorn worker processes. See [Instance size and workers](#instance-size-and-workers). |
 | `GUNICORN_TIMEOUT` | no | `120` | Seconds before gunicorn kills a silent worker. |
 | `GUNICORN_MAX_REQUESTS` | no | `1000` | Requests a worker handles before gunicorn restarts it. This limits memory growth over time. |
 | `GUNICORN_MAX_REQUESTS_JITTER` | no | `100` | Random extra requests added to `GUNICORN_MAX_REQUESTS`, so workers don't restart together. |
 
-Generate `SECRET_KEY` on your machine with:
+For optional integer variables, an empty value counts as unset, so the default applies. A value
+that isn't an integer, such as `GUNICORN_WORKERS=two`, stops startup. Boolean variables read an
+empty value as false, so `EMAIL_USE_TLS=` with nothing after the equals sign turns TLS off instead
+of leaving it on.
+
+Generate `SECRET_KEY` in the repository on your machine with:
 
 ```bash
 uv run python -c "import secrets; print(secrets.token_urlsafe(50))"
@@ -99,23 +106,32 @@ reset and admin links use the hostname of the request.
 
 ## Render setup
 
+Create the resources in this order. Each step uses only what the earlier steps created.
+
 ### 1. Create the PostgreSQL database
 
 1. In Render, choose **New**, then **PostgreSQL**.
-2. Pick the same region as the web service. The Internal Database URL only resolves from services
-   in the database's region.
+2. Pick the region you'll also use for the web service in step 3. The Internal Database URL only
+   resolves from services in the database's region.
 3. Choose PostgreSQL 17. That matches the local Compose file and CI.
-4. Choose a paid plan. Free database instances are for trying things out, not for a live site.
-5. After the database is created, copy its **Internal Database URL**. Put it in the environment
-   group as `DATABASE_URL`.
+4. Choose a paid plan. Free database instances expire after a limited time, so use a paid plan for
+   a live site. Check Render's current free-tier terms if you want to try one first.
+5. After the database is created, copy its **Internal Database URL**. You paste it into the
+   environment group in step 2 as `DATABASE_URL`.
 
 The **External Database URL** is for connecting from outside Render, such as running `psql` or
 `pg_dump` from your laptop. The app doesn't use it.
 
 ### 2. Create the environment group
 
-1. Go to **Environment Groups**, then **New Environment Group**.
-2. Add every required variable from the table above, plus any optional ones you want to change.
+1. In Render, go to **Environment Groups**, then choose **New Environment Group**. Give it a name,
+   such as `fair-scoring-site`.
+2. Add the variables from the [table](#environment-variables):
+   - `SECRET_KEY`, from the command above.
+   - `DATABASE_URL`, from step 1.
+   - `DEFAULT_FROM_EMAIL`, `EMAIL_HOST`, `EMAIL_HOST_USER`, and `EMAIL_HOST_PASSWORD`, from
+     [Resend setup](#resend-setup).
+   - Any optional variables you want to change.
 3. Save the group.
 
 **Watch for this:** a variable set on a service's own **Environment** tab overrides the group's
@@ -126,6 +142,7 @@ that database instead of the one in the group. Keep `DATABASE_URL` in the group 
 
 1. Choose **New**, then **Web Service**, and connect the repository.
 2. Set these fields:
+   - **Region:** the region you chose for the database in step 1.
    - **Runtime:** Docker
    - **Branch:** the branch you deploy from. The primary branch is `master`.
    - **Dockerfile Path:** `Dockerfile.prod`
@@ -134,8 +151,12 @@ that database instead of the one in the group. Keep `DATABASE_URL` in the group 
    - **Health Check Path:** `/healthz/`
 3. Choose an instance type. Start with the Starter instance, 512 MB of memory. Gunicorn runs two
    workers by default. If the service runs out of memory, set `GUNICORN_WORKERS=1` in the
-   environment group. See [Out of memory](#troubleshooting).
-4. Under **Linked Environment Groups**, link the group from the previous step.
+   environment group. See [Instance size and workers](#instance-size-and-workers) and
+   [Troubleshooting](#troubleshooting).
+4. Under **Linked Environment Groups**, select the group from step 2. If the form has no option to
+   link a group, skip this and create the service anyway. After it exists, open its
+   **Environment** settings, link the group, and redeploy. Until you link it, the first deploy fails
+   with `RuntimeError: Required environment variable SECRET_KEY is not set`.
 5. Create the service. The first build takes a few minutes. The build installs dependencies and
    runs `collectstatic`, so the build log shows the static files being collected.
 
@@ -161,11 +182,13 @@ graph after the first busy period. If it runs close to the limit, set `GUNICORN_
 you don't need to list it. Add a `www` host or any other hostname the same way as the domain
 above.
 
-**HSTS caution.** The default `SECURE_HSTS_SECONDS` is one year, and the app also sends
-`includeSubDomains` and `preload`. Browsers that see the header keep it for that long and refuse
-plain HTTP to the host. Before you keep the default, confirm HTTPS works on the custom domain
-from a few browsers. For the first deploy, or if you're unsure, set `SECURE_HSTS_SECONDS=300`,
-then raise it once the domain works. Set it to `0` to send no HSTS header at all.
+### HSTS caution
+
+The default `SECURE_HSTS_SECONDS` is one year, and the app also sends `includeSubDomains` and
+`preload`. Browsers that see the header keep it for that long and refuse plain HTTP to the host.
+Before you keep the default, confirm HTTPS works on the custom domain from a few browsers. For the
+first deploy, or if you're unsure, set `SECURE_HSTS_SECONDS=300`, then raise it once the domain
+works. Set it to `0` to send no HSTS header at all.
 
 ## Run a single instance
 
@@ -212,34 +235,6 @@ python manage.py createsuperuser
 
 Use this account to sign in at `/admin/`.
 
-### Load the initial data
-
-Run these commands in this order from the Render Shell. The lookup commands use `get_or_create`,
-so running them again is safe. Run each import command once per file.
-
-| Command | What it does | Needed on a new site |
-|---|---|---|
-| `python manage.py initgroups` | Creates the **Fair runners**, **Judges**, and **Teachers** groups and grants their permissions. | Yes, first. `importteachers` and `importjudges` fail without the Teachers and Judges groups. |
-| `python manage.py initfaircategories` | Creates the categories and subcategories, the divisions (Middle School, High School), and the ethnicities. | Yes, before `importprojects`, which looks up subcategories, divisions, and ethnicities. You can edit these in the admin afterward. |
-| `python manage.py initjudges` | Creates the judge fair-experience and education choices, with their long descriptions. | Yes, before `importjudges`. Without it, `importjudges` creates bare rows with no long descriptions. |
-| `python manage.py importteachers <file>` | Creates teacher accounts in the Teachers group, each with a school. | Yes, before `importprojects`. Students are linked to teachers by last name. |
-| `python manage.py importprojects <file>` | Creates projects and their students. | Yes. The whole file is one transaction, so one bad row rolls back the entire import. |
-| `python manage.py importjudges <file>` | Creates judge accounts with their categories, divisions, education, and experience. | If you load judges from a file. Otherwise create them in the admin. |
-| `python manage.py assignjudges` | Assigns judges to projects. The admin's project action does the same. | After judges, projects, and the judging rubric all exist. |
-
-`initgroups` also creates the Teachers group that `importteachers` needs, so run it first.
-
-Import commands read a file from the container's file system, so the file has to be on the
-instance first. This guide doesn't assume the Render Shell can upload a file from your laptop.
-Options include pasting the contents into a file in the shell, or fetching the file from storage
-you control. Don't commit teacher or student data to the repository.
-
-**Judging rubric.** `assignjudges` needs a rubric whose name matches the `RUBRIC_NAME` setting,
-`Judging Form` by default. Without one, the command has no rubric to assign against. The repository
-ships a rubric named `Judging Form` in `apps/rubrics/fixtures/rubric.json`. Load it with
-`python manage.py loaddata apps/rubrics/fixtures/rubric.json`, or build the rubric in the admin.
-Check its questions against what your judges use before judging starts.
-
 ### Set the fair settings
 
 The fair's settings live in django-constance, not in environment variables. Sign in to
@@ -252,7 +247,65 @@ The fair's settings live in django-constance, not in environment variables. Sign
 | `JUDGES_PER_PROJECT` | `3` | Judges that should judge each project. |
 | `PROJECTS_PER_JUDGE` | `5` | Minimum projects assigned to each judge. |
 | `JUDGING_ACTIVE` | off | Check this during judging. |
-| `RUBRIC_NAME` | `Judging Form` | The name of the rubric judges use. |
+| `RUBRIC_NAME` | `Judging Form` | The name of the rubric judges use. Keep the default unless you name your rubric differently. The rubric you load in the next section must have this name. |
+
+### Load the judging rubric
+
+Do this before you import any judges or projects, or enter any in the admin. The judge and project
+save signals look up the rubric each time they assign judges. Until a rubric with the `RUBRIC_NAME`
+exists, saving a judge or project that matches an existing project or judge crashes with
+`AttributeError: 'NoneType' object has no attribute 'pk'`. This is
+[issue #115](https://github.com/kbaskett248/fair_scoring_site/issues/115).
+
+Create the rubric one of two ways. Use only one.
+
+- Load the rubric that ships with the repository:
+
+  ```bash
+  python manage.py loaddata apps/rubrics/fixtures/rubric.json
+  ```
+
+  This creates a rubric named `Judging Form`, which matches the default `RUBRIC_NAME`.
+- Or build a rubric named `Judging Form` in the admin.
+
+Don't do both. The rubric name isn't unique, so two rubrics with that name make the lookup fail.
+Check the rubric's questions against what your judges use before judging starts.
+
+### Load the initial data
+
+Run these commands in this order from the Render Shell. The rubric from the previous section must
+exist first. The lookup commands use `get_or_create`, so running them again is safe. Run each
+import command once per file.
+
+| Command | What it does | Needed on a new site |
+|---|---|---|
+| `python manage.py initgroups` | Creates the **Fair runners**, **Judges**, and **Teachers** groups and grants their permissions. | Yes, first. `importteachers` and `importjudges` fail without the Teachers and Judges groups. |
+| `python manage.py initfaircategories` | Creates the categories and subcategories, the divisions (Middle School, High School), and the ethnicities. | Yes, before `importprojects`, which looks up subcategories, divisions, and ethnicities. You can edit these in the admin afterward. |
+| `python manage.py initjudges` | Creates the judge fair-experience and education choices, with their long descriptions. | Yes, before `importjudges`. Without it, `importjudges` creates bare rows with no long descriptions. |
+| `python manage.py importteachers <file>` | Creates teacher accounts in the Teachers group, each with a school. Teacher passwords from the file don't work. See [Known limitations](#known-limitations). | Yes, before `importprojects`. Students are linked to teachers by last name, so each teacher's last name must match and be unique. |
+| `python manage.py importprojects <file>` | Creates projects and their students. | Yes. The whole file is one transaction, so one bad row rolls back the entire import. |
+| `python manage.py importjudges <file>` | Creates judge accounts with their categories, divisions, education, and experience. | If you load judges from a file. Otherwise create them in the admin. |
+| `python manage.py assignjudges` | Assigns judges to projects. The admin's project action does the same. Saves already assign judges as data is entered, so this mostly rebalances. | After judges, projects, and the judging rubric all exist. |
+
+**Judge passwords are optional.** Without a `Password` column in the file or a `--password` option,
+`importjudges` gives each judge a random password that nobody knows. Judges then use the
+**Lost password?** link on the sign-in page to set their own.
+
+Import commands read a file from the container's file system. This guide doesn't assume the Render
+Shell can upload a file from your laptop. Create the file in the shell instead, under `/tmp`. The
+app's directory, `/app`, is owned by root and read-only for the `django` user that runs the app, and
+that user has no home directory.
+
+Run `cat > /tmp/teachers.csv`, paste the contents of the file, then press Ctrl-D. Then run the
+import and delete the file:
+
+```bash
+python manage.py importteachers /tmp/teachers.csv
+rm /tmp/teachers.csv
+```
+
+The file holds personal data, so delete it after the import. Don't commit teacher or student data
+to the repository.
 
 ### Send a test email
 
@@ -262,8 +315,10 @@ Check the Resend setup with the Django test command:
 python manage.py sendtestemail you@example.com
 ```
 
-Add `--admins` to send the test to the addresses in `ADMINS` instead. That also checks the
-`ADMINS` value. If the email doesn't arrive, see [Troubleshooting](#troubleshooting).
+Add `--admins` to also send a second message to the addresses in `ADMINS`. The address you list still
+gets its message. `--admins` adds to it. The second message uses `SERVER_EMAIL` as the sender, so
+this checks that value too. If `ADMINS` is empty, `--admins` sends nothing. If the email doesn't
+arrive, see [Troubleshooting](#troubleshooting).
 
 ## Subsequent deploys
 
@@ -280,11 +335,12 @@ Check the deploy logs for the same lines as the first deploy.
   can take longer than `GUNICORN_TIMEOUT` (120 seconds by default). Then gunicorn kills the worker
   mid-send, and only part of the list may get email. The bulk email issue is
   [#112](https://github.com/kbaskett248/fair_scoring_site/issues/112).
-- **Teacher passwords from `importteachers` don't work.** `create_teacher` stores the value from
-  the `Password` column or the `--password` option as plain text, not as a hash. A teacher can't
-  sign in with that password, and the plain text sits in the database. Until the import is fixed,
-  have each teacher use the "Lost password?" link on the sign-in page. Or select the teachers in
-  the admin and run **Send password reset links to selected users**.
+- **Teachers can't sign in with a password from `importteachers`.** The issue is
+  [#113](https://github.com/kbaskett248/fair_scoring_site/issues/113). Until it's fixed, have each
+  teacher use the **Lost password?** link on the sign-in page. Or select the teachers in the admin
+  and run **Send password reset links to selected users**.
+- **Teacher notification links use `http://`.** See
+  [#116](https://github.com/kbaskett248/fair_scoring_site/issues/116).
 - **One web instance.** See [Run a single instance](#run-a-single-instance).
 - **No file storage.** The app doesn't keep uploaded files. The container's file system resets on
   each deploy, so don't add file fields without adding storage first.
@@ -303,26 +359,27 @@ domain, see [Custom domain](#custom-domain-optional).
 - Check the `EMAIL_*` variables in the environment group. The host must be `smtp.resend.com`, the
   user must be `resend`, and the password must be the API key.
 - Check that `EMAIL_USE_TLS` and `EMAIL_USE_SSL` aren't both `true`.
-- Check that `DEFAULT_FROM_EMAIL` uses the verified domain.
+- Check that `DEFAULT_FROM_EMAIL` and `SERVER_EMAIL` use the verified domain.
 - Confirm the domain shows as verified in Resend.
 - Run `python manage.py sendtestemail you@example.com` from the Render Shell. Its error shows the
   SMTP failure.
 
 **Error emails don't arrive.** Django sends errors to `ADMINS` only when `DEBUG` is off, which it
 is in production. Set `ADMINS` in the environment group. An entry without an `@` stops startup.
+The error emails come from `SERVER_EMAIL`, so that address must be on the verified domain too.
 
 **Out of memory, or the instance restarts under load.** Set `GUNICORN_WORKERS=1` in the
 environment group. Each worker holds its own copy of the app, so one worker uses roughly half the
-memory of two.
-If the restarts continue, use a larger instance. `GUNICORN_MAX_REQUESTS` also restarts workers
-periodically, which limits memory growth over time.
+memory of two. If the restarts continue, use a larger instance. `GUNICORN_MAX_REQUESTS` also
+restarts workers periodically, which limits memory growth over time.
 
 **Startup fails with `RuntimeError: Required environment variable NAME is not set`.** The variable
 named in the message is missing from the environment group, or it's set to an empty value. Add
 it, then redeploy.
 
 **Startup fails with `RuntimeError: Environment variable NAME must be a boolean` or `must be an
-integer`.** The variable has a value the app can't read. Use the values in the table above.
+integer`.** The variable has a value the app can't read. Boolean variables take one of the values listed for
+`DEBUG`. Integer variables take digits only, such as `GUNICORN_WORKERS=2`.
 
 ## Local production-like runs
 
@@ -365,12 +422,19 @@ Build `Dockerfile.prod` and run it against a local database. The CI job `docker-
    Docker reads `--env-file` values literally, so don't put quotes around them. `.dockerignore`
    keeps `.env` files out of the image.
 
-3. Build and run the image on the Compose network:
+   **Never commit `.env.prod`.** It holds real secrets, such as `SECRET_KEY` and the Resend API
+   key. `.gitignore` ignores `.env` and `.env.*` files, except `.env.example`, which the repository
+   tracks.
+
+3. Build the image, then run it on the Compose network. Compose names the network after the
+   project, which defaults to the clone's directory name. Run `docker network ls` and find the
+   network whose name ends in `_default`. For a clone in a directory named `fair_scoring_site`, the
+   name is `fair_scoring_site_default`. Use your network's name in place of `<network>` below.
 
    ```bash
    docker build -f Dockerfile.prod -t fair-scoring-site:local .
    docker run --rm -p 8000:8000 --env-file .env.prod \
-     --network fair_scoring_site_default fair-scoring-site:local
+     --network <network> fair-scoring-site:local
    ```
 
 4. Request the site with the headers the CI smoke test uses. The app redirects plain HTTP to HTTPS,
