@@ -1,7 +1,7 @@
 # A named stage so Dependabot tracks the uv image version.
 FROM ghcr.io/astral-sh/uv:0.13 AS uv
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 COPY --from=uv /uv /bin/uv
 
