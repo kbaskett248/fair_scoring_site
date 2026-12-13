@@ -22,7 +22,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9",
-    "django-debug-toolbar>=8,<9",
+    "django-debug-toolbar>=8,<10",
     "model-bakery>=1.20",
     "pytest-cov>=7",
     "pytest-django>=4.11",
