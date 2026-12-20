@@ -285,16 +285,16 @@ wheels = [
 
 [[package]]
 name = "django-import-export"
-version = "4.4.6"
+version = "4.4.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "diff-match-patch" },
     { name = "django" },
     { name = "tablib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ae/be/925c17cf9aab449c9f6eb798c9710e398a78a763d862c44367fd65f51a6f/django_import_export-4.4.6.tar.gz", hash = "sha256:b56c22bab6ff192a4cb788492ff15deb0163a603fb19ad2bd7ec9b182b26520e", size = 2261770, upload-time = "2026-11-19T18:12:50.109Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/48/cb62918cd2eae3ab32f410be90483223799d14fc8197f06e1ecda8c7c81e/django_import_export-4.4.8.tar.gz", hash = "sha256:deee808cdd98811d00b13f7a1901eaacf8f6201a1ad91f0ee137e22f155a0158", size = 2266863, upload-time = "2026-12-17T15:16:23.588Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4f/45/9ed19ba3d5be2ae93c518db7a9682df3944f66836cf85c24c81f2589001f/django_import_export-4.4.6-py3-none-any.whl", hash = "sha256:cd847cb7db0cb76dcd5d129263b9a8630062c2f7d849183a7303ee1e1e0f9ab4", size = 162200, upload-time = "2026-11-19T18:12:48.212Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/f3/6f9c266e51d21cc1e2bf686c9b93f546f80cfdfe151e0b176da09c294c34/django_import_export-4.4.8-py3-none-any.whl", hash = "sha256:745a1eef9ce1f14e8082258de0c3203643e8cae1b9b2ef9001f250cc7b3f6a17", size = 163258, upload-time = "2026-12-17T15:16:22.153Z" },
 ]
 
 [[package]]
