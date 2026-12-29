@@ -163,7 +163,8 @@ def process_project_import(reader, output_stream=None):
             )
 
 
-def assign_judges():
+def assign_judges() -> str | None:
+    """Return the reason assignment was skipped, or None on success."""
     # 1. Assign judges to new projects
     #    1. Search for projects with fewer than the minimum number of judges.
     #    2. For each project:
@@ -194,9 +195,16 @@ def assign_judges():
     #          2. Remove the project from the first judge and assign it to the new
     #             judge.
 
-    rubric = get_judging_rubric()
-    delete_instances_for_inactive_judges(rubric)
+    if not Project.objects.exists():
+        return "No projects to assign."
     judge_queryset = Judge.objects.filter(user__is_active=True)
+    if not judge_queryset.exists():
+        return "No active judges available."
+    rubric = get_judging_rubric()
+    if rubric is None:
+        return f'Load the judging rubric "{get_rubric_name()}" before assigning judges.'
+
+    delete_instances_for_inactive_judges(rubric)
     assign_new_projects(rubric, judge_queryset)
     balance_judges(rubric, judge_queryset)
 

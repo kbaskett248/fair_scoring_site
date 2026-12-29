@@ -16,7 +16,7 @@ def get_num_projects_per_judge() -> int:
     return config.PROJECTS_PER_JUDGE
 
 
-def get_judging_rubric() -> Rubric:
+def get_judging_rubric() -> Rubric | None:
     try:
         return Rubric.objects.get(name=get_judging_rubric_name())
     except ObjectDoesNotExist:

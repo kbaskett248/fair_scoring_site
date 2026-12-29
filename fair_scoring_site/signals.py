@@ -21,6 +21,8 @@ def add_instances(
     queryset: QuerySet, minimum_instances: int, other_min: int, **kwargs
 ) -> None:
     rubric = get_judging_rubric()
+    if rubric is None:
+        return
     for instance in AssignmentHelper.get_instances_for(queryset, **kwargs):
         if not instance.exists(rubric):
             instance.assign(rubric)
@@ -38,6 +40,8 @@ def add_instances(
 def remove_nonmatching_instances(**kwargs) -> Iterator[ExistingInstanceHelper]:
     """Remove Judging Instances that no longer match and aren't locked."""
     rubric = get_judging_rubric()
+    if rubric is None:
+        return
     for instance in ExistingInstanceHelper.get_instances_for(
         rubric=rubric, locked=False, **kwargs
     ):
@@ -82,6 +86,8 @@ def remove_excess_instances() -> None:
 
     """
     rubric = get_judging_rubric()
+    if rubric is None:
+        return
     queryset = (
         JudgingInstance.objects.filter(response__rubric=rubric, locked=False)
         .annotate(

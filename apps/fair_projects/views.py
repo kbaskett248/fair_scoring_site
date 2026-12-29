@@ -238,8 +238,11 @@ def delete_judge_assignments(request):
 
 
 def judge_assignment(request):
-    assign_judges()
-    messages.add_message(request, messages.INFO, "Judge assignment complete")
+    reason = assign_judges()
+    if reason:
+        messages.warning(request, reason)
+    else:
+        messages.info(request, "Judge assignment complete")
     return HttpResponseRedirect("/admin/fair_projects/project/")
 
 

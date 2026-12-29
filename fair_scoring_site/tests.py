@@ -1,6 +1,10 @@
+from django.contrib import messages
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import transaction
 from django.test import TestCase
+from django.urls import reverse
 from hypothesis import given, settings
 from hypothesis.extra.django import TestCase as HypTestCase
 from hypothesis.extra.django import TransactionTestCase as HypTransTestCase
@@ -202,6 +206,62 @@ class AssignmentTests:
     def make_projects(cls, count=1) -> None:
         for _ in range(0, count):
             make_test_project(subcategory=cls.subcategory1, division=cls.division1)
+
+
+class AssignmentPrerequisiteTests(TestCase):
+    def test_empty_database_with_and_without_rubric(self):
+        with self.assertRaisesMessage(CommandError, "No projects"):
+            call_command("assignjudges")
+        make_test_rubric()
+        with self.assertRaisesMessage(CommandError, "No projects"):
+            call_command("assignjudges")
+
+    def test_no_active_judges(self):
+        make_test_rubric()
+        project = baker.make(Project)
+        make_test_judge([project.category], [project.division], active=False)
+        with self.assertRaisesMessage(CommandError, "No active judges"):
+            call_command("assignjudges")
+
+    def test_admin_reports_skipped_assignment(self):
+        response = self.client.get(reverse("assign_projects"))
+        notices = list(messages.get_messages(response.wsgi_request))
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0].level, messages.WARNING)
+        self.assertIn("No projects", str(notices[0]))
+
+    def test_project_saved_before_rubric_can_be_assigned_later(self):
+        category = make_test_category("Science")
+        division = make_test_division("Junior")
+        judge = make_test_judge([category], [division])
+        subcategory = make_test_subcategory(category, "Physics")
+        project = make_test_project(subcategory, division)
+        self.assertFalse(JudgingInstance.objects.exists())
+        with self.assertRaisesMessage(CommandError, get_judging_rubric_name()):
+            call_command("assignjudges")
+        self.assertFalse(JudgingInstance.objects.exists())
+
+        make_test_rubric()
+        call_command("assignjudges")
+        assignment = JudgingInstance.objects.get()
+        self.assertEqual(assignment.project, project)
+        self.assertEqual(assignment.judge, judge)
+
+    def test_judge_saved_before_rubric_skips_assignment(self):
+        project = baker.make(Project)
+        with self.captureOnCommitCallbacks(execute=True):
+            make_test_judge([project.category], [project.division])
+        self.assertFalse(JudgingInstance.objects.exists())
+
+    def test_missing_rubric_leaves_other_assignments_alone(self):
+        project = baker.make(Project)
+        assignment = JudgingInstance.objects.create(
+            project=project,
+            judge=make_test_judge([], []),
+            rubric=apps.rubrics.fixtures.make_test_rubric("Other rubric"),
+        )
+        project.save()
+        self.assertTrue(JudgingInstance.objects.filter(pk=assignment.pk).exists())
 
 
 class JudgeAssignmentTests(AssignmentTests, HypTestCase):

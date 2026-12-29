@@ -255,11 +255,10 @@ The fair's settings live in django-constance, not in environment variables. Sign
 
 ### Load the judging rubric
 
-Do this before you import any judges or projects, or enter any in the admin. The judge and project
-save signals look up the rubric each time they assign judges. Until a rubric with the `RUBRIC_NAME`
-exists, saving a judge or project that matches an existing project or judge crashes with
-`AttributeError: 'NoneType' object has no attribute 'pk'`. This is
-[issue #115](https://github.com/kbaskett248/fair_scoring_site/issues/115).
+Load the rubric first if you want judges and projects to be assigned as you save or import them.
+Without a rubric matching `RUBRIC_NAME`, saves and imports skip automatic assignment and leave
+existing assignments alone. If you imported data first, run `python manage.py assignjudges`
+once the rubric, projects and active judges are in place.
 
 Create the rubric one of two ways. Use only one.
 
@@ -277,8 +276,8 @@ Check the rubric's questions against what your judges use before judging starts.
 
 ### Load the initial data
 
-Run these commands in this order from the Render Shell. The rubric from the previous section must
-exist first. The lookup commands use `get_or_create`, so running them again is safe. Run each
+Run these commands in this order from the Render Shell.
+The lookup commands use `get_or_create`, so running them again is safe. Run each
 import command once per file. Each import reads a file in a specific format. See
 [Import file formats](#import-file-formats).
 
