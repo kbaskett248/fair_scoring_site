@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.fair_projects.logic import assign_judges
 
@@ -10,4 +10,6 @@ class Command(BaseCommand):
     #     parser.add_argument('csv_path', type=str)
 
     def handle(self, *args, **options):
-        assign_judges()
+        reason = assign_judges()
+        if reason:
+            raise CommandError(reason)
